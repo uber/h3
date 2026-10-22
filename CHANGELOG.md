@@ -9,6 +9,9 @@ The public API of this library consists of the functions declared in file
 ### Added
 - Added `edgeToVertexes` to H3 CLI. (#1324)
 
+### Changed
+- `cellsToMultiPolygon` and `cellsToLinkedMultiPolygon` pair edges by sorting instead of with a hash table, which is up to 40% faster and uses about 19% less peak memory on large inputs (#1254)
+
 ### Fixed
 - `areNeighborCells` returns `E_CELL_INVALID` for more invalid cells that share a parent with the other cell, including at resolution 1, rather than reporting them as neighbors. (#1330, #1331)
 
