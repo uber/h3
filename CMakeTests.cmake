@@ -281,6 +281,34 @@ add_h3_test_with_arg(testConformanceFloatsVertexes
                      src/apps/testapps/testConformanceFloatsVertexes.c
                      ${CMAKE_CURRENT_SOURCE_DIR}/tests/inputfiles/floats/vertexes.jsonl
                      File)
+add_h3_test_with_arg(testConformanceFloatsDistances
+                     src/apps/testapps/testConformanceFloatsDistances.c
+                     ${CMAKE_CURRENT_SOURCE_DIR}/tests/inputfiles/floats/distances.jsonl
+                     File)
+add_h3_test_with_arg(testConformanceFloatsResolutions
+                     src/apps/testapps/testConformanceFloatsResolutions.c
+                     ${CMAKE_CURRENT_SOURCE_DIR}/tests/inputfiles/floats/resolutions.jsonl
+                     File)
+# floats/curated.jsonl has the record type of floats/cells.jsonl.
+add_h3_test_with_arg(testConformanceFloatsCells
+                     src/apps/testapps/testConformanceFloatsCells.c
+                     ${CMAKE_CURRENT_SOURCE_DIR}/tests/inputfiles/floats/curated.jsonl
+                     File)
+
+# The digests are checked by hashing mkConformance's text of each stream with
+# CMake's own SHA-256; the check stops at resolution 3 and one million patterns
+# unless H3_CONFORMANCE_DIGESTS_MAXRES and H3_CONFORMANCE_PATTERNS_MAXCOUNT say
+# otherwise.
+if(TARGET mkConformance)
+    add_test(
+        NAME testConformanceDigests
+        COMMAND
+            ${CMAKE_COMMAND} -DGENERATOR=$<TARGET_FILE:mkConformance>
+            -DDIGESTS=${CMAKE_CURRENT_SOURCE_DIR}/tests/inputfiles/digests
+            -DSCRATCH=${CMAKE_CURRENT_BINARY_DIR}/testConformanceDigests.txt -P
+            ${CMAKE_CURRENT_SOURCE_DIR}/cmake/CheckConformanceDigests.cmake)
+    set_tests_properties(testConformanceDigests PROPERTIES LABELS File)
+endif()
 
 file(GLOB all_centers tests/inputfiles/rand*centers.txt)
 foreach(file ${all_centers})
@@ -393,7 +421,9 @@ if(BUILD_ALLOC_TESTS)
     add_h3_memory_test(testH3Memory src/apps/testapps/testH3Memory.c)
 endif()
 
-# Just tests that don't exhaustively test the grid
-add_custom_target(test-fast COMMAND ctest -E Exhaustive)
+# Just tests that don't exhaustively test the grid. The conformance digests
+# check enumerates every cell up to a resolution and is excluded too.
+add_custom_target(test-fast COMMAND ctest -E "Exhaustive|ConformanceDigests"
+                  VERBATIM)
 # Just tests that use input data files for their assertions
 add_custom_target(test-files COMMAND ctest -L File)
