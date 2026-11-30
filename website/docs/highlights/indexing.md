@@ -33,5 +33,6 @@ In use cases where exact boundaries are needed applications must take care to ha
 
 ## Links
 
+* [Hierarchical containment](/docs/library/containment)
 * Observable notebook example: [H3 Hierarchical (Non)Containment](https://observablehq.com/@nrabinowitz/h3-hierarchical-non-containment?collection=@nrabinowitz/h3)
 * Observable notebook example: [Shape simplification with H3](https://observablehq.com/@nrabinowitz/shape-simplification-with-h3?collection=@nrabinowitz/h3)
