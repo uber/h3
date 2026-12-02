@@ -21,7 +21,8 @@
  *  The manifest must name the format version this runner implements, the
  *  version of the library it is built against and the tolerances the
  *  runners apply, and every record file it lists must be on disk with the
- *  listed line count and SHA-256.
+ *  listed line count. The listed SHA-256 is checked by
+ *  cmake/CheckConformanceHashes.cmake.
  */
 
 #include <inttypes.h>
@@ -31,7 +32,6 @@
 
 #include "conformance.h"
 #include "h3api.h"
-#include "sha256.h"
 
 /** Reads a whole file; exits on failure. */
 static unsigned char *readFile(const char *path, size_t *size) {
@@ -126,8 +126,6 @@ int main(int argc, char *argv[]) {
         for (size_t i = 0; i < fileSize; i++) {
             records += data[i] == '\n';
         }
-        char hex[65];
-        sha256Hex(data, fileSize, hex);
         free(data);
 
         if (records != (long)jsonInt64(entry, "records")) {
@@ -135,11 +133,10 @@ int main(int argc, char *argv[]) {
                             entry->string, records,
                             jsonInt64(entry, "records"));
         }
-        if (strcmp(hex, jsonString(entry, "sha256")) != 0) {
-            conformanceFail(
-                "%s: sha256 %s, manifest says %s; regenerate "
-                "the suite with mkConformance",
-                entry->string, hex, jsonString(entry, "sha256"));
+        const char *sha256 = jsonString(entry, "sha256");
+        if (strlen(sha256) != 64 || strspn(sha256, "0123456789abcdef") != 64) {
+            conformanceFail("%s: sha256 is not 64 lowercase hex characters",
+                            entry->string);
         }
         free(filePath);
         checked++;
