@@ -449,7 +449,21 @@ h3_edge_to_vertexes(edge)
 </TabItem>
 <TabItem value="shell">
 
-This function is not exposed in the CLI bindings yet.
+```bash
+$ h3 edgeToVertexes --help
+h3: Returns the start, end pair of vertexes from the directed edge
+H3 4.6.0
+
+        edgeToVertexes  Returns the start, end pair of vertexes from the directed edge
+        -c, --cell <index>      Required. H3 Cell
+        -h, --help      Show this help message.
+        -f, --format <FMT>      'json' for ["CELL", ...], 'newline' for CELL\n... (Default: json)
+```
+
+```bash
+$ h3 edgeToVertexes -c 115283473fffffff
+["255283463fffffff", "22528340ffffffff"]
+```
 
 </TabItem>
 </Tabs>
