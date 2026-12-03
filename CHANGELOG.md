@@ -11,6 +11,7 @@ The public API of this library consists of the functions declared in file
 
 ### Fixed
 - `areNeighborCells` returns `E_CELL_INVALID` for more invalid cells that share a parent with the other cell, including at resolution 1, rather than reporting them as neighbors. (#1330, #1331)
+- Fixed `polygonToCellsExperimental` with `CONTAINMENT_FULL` returning a cell outside the polygon when that cell's first vertex lies on the polygon's edge, as happens for neighbors of a polygon built from H3 cells. `cellBoundaryInsidePolygon` now also tests a point inside the boundary
 
 ## [4.6.0] - 2026-11-18
 ### Added
