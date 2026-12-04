@@ -154,6 +154,32 @@ extrapolated for finer resolutions.
 |  14 | 0.001546100              |
 |  15 | 0.000584169              |
 
+### Min and max edge lengths
+
+Like the cell areas, edge lengths vary based on their position relative to the
+[icosahedron vertices](../core-library/overview.md).
+We compute the minimum and maximum length of any cell edge at each resolution,
+and show their ratio. Leaving out the edges of the pentagons gives the same values.
+
+|   Res |   Min edge length (km) |   Max edge length (km) |   Ratio (max/min) |
+|------:|-----------------------:|-----------------------:|------------------:|
+|     0 |        1,195.574513092 |        1,374.685360593 |          1.149812 |
+|     1 |          380.099506184 |          529.352146580 |          1.392667 |
+|     2 |          141.046456183 |          200.621132631 |          1.422376 |
+|     3 |           49.224971440 |           75.857217040 |          1.541031 |
+|     4 |           19.491707260 |           28.672930030 |          1.471032 |
+|     5 |            6.931265340 |           10.837435125 |          1.563558 |
+|     6 |            2.771134235 |            4.096170112 |          1.478157 |
+|     7 |            0.988132243 |            1.548207029 |          1.566801 |
+|     8 |            0.395603085 |            0.585167267 |          1.479178 |
+|     9 |            0.141119973 |            0.221172439 |          1.567265 |
+|    10 |            0.056509151 |            0.083595324 |          1.479324 |
+|    11 |            0.020159144 |            0.031596063 |          1.567332 |
+|    12 |            0.008072622 |            0.011942189 |          1.479345 |
+|    13 |            0.002879860 |            0.004513723 |          1.567341 |
+|    14 |            0.001153229 |            0.001706027 |          1.479348 |
+|    15 |            0.000411408 |            0.000644818 |          1.567342 |
+
 ## Appendix: Methodology
 
 <div align="center">
@@ -251,3 +277,31 @@ has notebooks for producing the
 [average cell area table](https://github.com/uber/h3-py-notebooks/blob/master/notebooks/stats_tables/avg_area_table.ipynb)
 and the
 [min/max area table](https://github.com/uber/h3-py-notebooks/blob/master/notebooks/stats_tables/extreme_hex_area.ipynb).
+
+### Edge lengths
+
+The min/max edge lengths are found like the min/max hexagon areas: at resolution
+$0$ we check every edge, and at each finer resolution we check every edge of the
+children of the cells around the extreme edge of the coarser resolution.
+This gives the same result as checking every edge, which we verified for
+resolutions $0$ through $5$.
+The table can be reproduced with [h3-py](https://github.com/uber/h3-py) v4:
+
+```python
+import h3
+
+def extreme_edge(res, pick):
+    if res == 0:
+        cells = h3.get_res0_cells()
+    else:
+        e = extreme_edge(res - 1, pick)
+        ends = (h3.get_directed_edge_origin(e), h3.get_directed_edge_destination(e))
+        cells = {c for end in ends for p in h3.grid_disk(end, 1) for c in h3.cell_to_children(p, res)}
+    edges = (e for c in cells for e in h3.origin_to_directed_edges(c))
+    return pick(edges, key=lambda e: h3.edge_length(e, unit='km'))
+
+for res in range(16):
+    lo = h3.edge_length(extreme_edge(res, min), unit='km')
+    hi = h3.edge_length(extreme_edge(res, max), unit='km')
+    print(res, lo, hi, hi / lo)
+```
