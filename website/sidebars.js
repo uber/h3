@@ -48,6 +48,7 @@ module.exports = {
         ],
       },
       "library/terminology",
+      "library/containment",
       "library/errors",
       "library/restable",
     ],
