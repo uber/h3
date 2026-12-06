@@ -9,6 +9,9 @@ The public API of this library consists of the functions declared in file
 ### Added
 - Added `edgeToVertexes` to H3 CLI. (#1324)
 
+### Changed
+- Documented the Mapbox token setup for running the H3 Explorer locally.
+
 ### Fixed
 - `areNeighborCells` returns `E_CELL_INVALID` for more invalid cells that share a parent with the other cell, including at resolution 1, rather than reporting them as neighbors. (#1330, #1331)
 
