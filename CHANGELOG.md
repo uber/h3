@@ -11,6 +11,7 @@ The public API of this library consists of the functions declared in file
 
 ### Fixed
 - Fixed the `cellAreaRads2` CLI subcommand printing `0.0000000000` for cells at resolution 12 and finer. Areas below 1e-6 are now printed with enough decimal places to keep 5 significant digits (#1307)
+- `areNeighborCells` returns `E_CELL_INVALID` for more invalid cells that share a parent with the other cell, including at resolution 1, rather than reporting them as neighbors. (#1330, #1331)
 
 ## [4.6.0] - 2026-11-18
 ### Added
