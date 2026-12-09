@@ -23,6 +23,7 @@
  *
  */
 
+#include <limits.h>
 #include <stdlib.h>
 
 #include "cellsToMultiPoly.h"
@@ -195,5 +196,24 @@ SUITE(cellsToMultiPolyInternal) {
         err = checkCellsToMultiPolyOverflow(INT64_MAX, hashMultiplier);
         t_assert(err == E_MEMORY_BOUNDS,
                  "Should return E_MEMORY_BOUNDS for INT64_MAX");
+    }
+
+    TEST(createSortablePoly_numHolesOverflow) {
+        // GeoPolygon.numHoles is an int, so createSortablePoly rejects counts
+        // above INT_MAX rather than truncating them. numHoles is checked
+        // before sloop is read or the holes array is allocated, so an
+        // oversized count exercises the guard without allocating anything
+        // (and so sloop may be NULL here). The guard returns E_MEMORY_BOUNDS
+        // rather than E_MEMORY_ALLOC so that this distinguishes the range
+        // check from a failed allocation of the holes array.
+        SortablePoly spoly;
+
+        H3Error err = createSortablePoly(NULL, (int64_t)INT_MAX + 1, &spoly);
+        t_assert(err == E_MEMORY_BOUNDS,
+                 "Should return E_MEMORY_BOUNDS when numHoles exceeds INT_MAX");
+
+        err = createSortablePoly(NULL, INT64_MAX, &spoly);
+        t_assert(err == E_MEMORY_BOUNDS,
+                 "Should return E_MEMORY_BOUNDS for INT64_MAX numHoles");
     }
 }

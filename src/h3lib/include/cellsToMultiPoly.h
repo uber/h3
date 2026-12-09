@@ -220,6 +220,23 @@ static inline void destroySortablePolyVerts(SortablePoly *spolys,
     }
 }
 
+/**
+ * Create a SortablePoly from a given SortableLoop and its holes.
+ *
+ * The outer loop is `sloop[0]`, followed by `numHoles` hole loops. Exposed so
+ * that the `numHoles` range check can be tested in
+ * testCellsToMultiPolyInternal.c; `numHoles` is validated before `sloop` is
+ * read, so an oversized count can be exercised without allocating.
+ *
+ * @param sloop Outer loop, followed by its holes
+ * @param numHoles Number of holes following the outer loop
+ * @param spoly Output parameter for the resulting SortablePoly
+ * @return E_SUCCESS on success, E_MEMORY_BOUNDS if `numHoles` cannot be
+ * represented in `GeoPolygon.numHoles`, E_MEMORY_ALLOC if allocation fails
+ */
+H3Error createSortablePoly(SortableLoop *sloop, int64_t numHoles,
+                           SortablePoly *spoly);
+
 /** @brief Create a GeoMultiPolygon from a set of cells
  *
  * NOTE: This definition is tentative as we work to finish the implementation.

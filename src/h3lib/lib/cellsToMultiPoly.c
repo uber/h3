@@ -365,9 +365,11 @@ static H3Error createSortableLoop(Arc *arc, SortableLoop *sloop) {
 
     // GeoLoop.numVerts is an int, so a loop with more vertices than that can
     // hold cannot be represented without silently truncating the count.
+    // Defensive: reaching this needs more than INT_MAX arcs in one loop, which
+    // cannot be materialized by any input that fits in memory.
     if (NEVER(numVerts > INT_MAX)) {
         H3_MEMORY(free)(verts);
-        return E_MEMORY_ALLOC;
+        return E_MEMORY_BOUNDS;
     }
 
     // This memory ends up in GeoMultiPolygon, to be freed by caller of
@@ -440,12 +442,14 @@ static int64_t countPolys(SortableLoopSet loopset) {
 // Create a SortablePolygon from a given SortableLoop.
 // The "outer ring" SortableLoop is first in memory, followed by its holes
 // Later, we sort the Polygons by the size of their outer loops.
-static H3Error createSortablePoly(SortableLoop *sloop, int64_t numHoles,
-                                  SortablePoly *spoly) {
+H3Error createSortablePoly(SortableLoop *sloop, int64_t numHoles,
+                           SortablePoly *spoly) {
     // GeoPolygon.numHoles is an int, so a polygon with more holes than that
     // can hold cannot be represented without silently truncating the count.
-    if (NEVER(numHoles > INT_MAX)) {
-        return E_MEMORY_ALLOC;
+    // Checked before reading sloop or allocating, so the caller cannot observe
+    // a partially built polygon.
+    if (numHoles > INT_MAX) {
+        return E_MEMORY_BOUNDS;
     }
 
     GeoLoop *holes = NULL;
@@ -543,8 +547,10 @@ static H3Error createMultiPolygon(SortableLoopSet loopset,
     int64_t numPolys = countPolys(loopset);
     // GeoMultiPolygon.numPolygons is an int, so more polygons than that can
     // hold cannot be represented without silently truncating the count.
+    // Defensive: countPolys cannot exceed loopset.numLoops, so reaching this
+    // needs more than INT_MAX loops already materialized in memory.
     if (NEVER(numPolys > INT_MAX)) {
-        return E_MEMORY_ALLOC;
+        return E_MEMORY_BOUNDS;
     }
     SortablePoly *spolys = H3_MEMORY(malloc)(sizeof(SortablePoly) * numPolys);
     if (!spolys) {
