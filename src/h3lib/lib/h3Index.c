@@ -66,6 +66,14 @@ static char *H3ErrorDescriptions[] = {
     /* E_DELETED_DIGIT */ "Deleted subsequence indicates invalid index"};
 
 /**
+ * Returns the sentinel one past the last valid H3 error code. Bindings that
+ * cannot inspect the H3ErrorCodes enum directly can use this to discover the
+ * valid error-code range.
+ * @return The H3 error-code end sentinel.
+ */
+H3Error H3_EXPORT(getH3ErrorEnd)(void) { return H3_ERROR_END; }
+
+/**
  * Returns the string describing the H3Error. This string is internally
  * allocated and should not be `free`d.
  * @param err The H3 error.

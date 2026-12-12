@@ -61,7 +61,7 @@ The type returned by most H3 functions is `H3Error`, a 32 bit integer type with 
 
 The H3 library may always add additional error messages. Error messages not recognized by the application should be treated as `E_FAILED`.
 
-The C library has a value `H3_ERROR_END` which is one past the last defined error message. This is for convenience when iterating over error messages.
+The C library has a value `H3_ERROR_END` which is one past the last defined error message. This is for convenience when iterating over error messages. Bindings that cannot inspect the C enum directly can call `getH3ErrorEnd()` to obtain the sentinel.
 
 ### Bindings
 

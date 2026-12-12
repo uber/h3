@@ -30,6 +30,11 @@
 #include "utility.h"
 
 SUITE(describeH3Error) {
+    TEST(errorEnd) {
+        t_assert(H3_EXPORT(getH3ErrorEnd)() == H3_ERROR_END,
+                 "got the H3 error-code end sentinel");
+    }
+
     TEST(noError) {
         H3Error err = E_SUCCESS;
         t_assert(strcmp(H3_EXPORT(describeH3Error)(err), "Success") == 0,
