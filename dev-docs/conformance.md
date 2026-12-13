@@ -465,7 +465,9 @@ mkConformance [-s <seed>] --pattern-text <count> | sha256sum
 ```
 
 `scripts/conformance_digests.sh <path-to-mkConformance> <out-dir>` runs
-these for every stream and resolution and writes the `digests` files. The
+these for every stream and resolution and writes the `digests` files;
+`scripts/conformance_digests.ps1` is its PowerShell counterpart, which
+hashes with `Get-FileHash` and writes the same bytes. The
 same commands without the hash dump a stream, optionally for a range of
 base cells, to `diff` against another implementation's.
 

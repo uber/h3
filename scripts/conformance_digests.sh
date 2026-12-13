@@ -16,7 +16,7 @@
 # Writes the digests group of the conformance suite. mkConformance streams
 # the text of each digest stream to stdout and this script pipes it into the
 # platform's SHA-256 tool, so the text is never stored. See
-# dev-docs/conformance.md.
+# dev-docs/conformance.md. conformance_digests.ps1 is the PowerShell counterpart.
 #
 #   conformance_digests.sh <path-to-mkConformance> <out-dir> [max-res] [seed]
 #
