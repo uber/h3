@@ -25,6 +25,8 @@ Note that finding the grid distance may fail for a few reasons:
 
 This is the same set of limitations as the local IJ coordinate space functions.
 
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -120,6 +122,8 @@ from the origin cell.
 
 If pentagon distortion is encountered, this function will use a more memory-intensive
 approach than `gridRingUnsafe` in order to compute the ring.
+
+**Complexity:** time `O(k·r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant), and `k` is the grid distance argument. These bounds apply when no pentagon distortion is encountered. Otherwise the function falls back to computing a full safe disk, which allocates `O(k²)` heap memory and uses `O(k)` stack. The fallback uses a linear-probing hash set and may revisit cells, so its worst case is super-quadratic in `k` (loosely `O(k³·(r + k²))`), though it is typically close to `O(k²·r)`.
 
 <Tabs
   groupId="language"
@@ -221,6 +225,8 @@ from the origin cell.
 
 This function may fail if pentagonal distortion is encountered.
 
+**Complexity:** time `O(k·r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant), and `k` is the grid distance argument.
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -310,6 +316,8 @@ This function is not exposed.
 This function provides the maximum number of cells in the grid that are *exactly*
 grid distance `k` away from an origin, which is `6*k` if `k > 0` and `1` if `k == 0`.
 
+**Complexity:** time `O(1)`, memory `O(1)`.
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -396,6 +404,8 @@ Produces the "filled-in disk" of cells which are *at most* grid distance `k`
 from the origin cell.
 
 Output order is not guaranteed.
+
+**Complexity:** time `O(k²·r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant), and `k` is the grid distance argument. These bounds apply when no pentagon is encountered. Otherwise the function falls back to the algorithm of `gridDiskDistancesSafe`, which allocates `O(k²)` heap memory and uses `O(k)` stack. The fallback uses a linear-probing hash set and may revisit cells, so its worst case is super-quadratic in `k` (loosely `O(k³·(r + k²))`), though it is typically close to `O(k²·r)`.
 
 <Tabs
   groupId="language"
@@ -492,6 +502,8 @@ $ h3 gridDisk -k 5 -c 85283473fffffff
 
 Maximum number of cells that can result from the `gridDisk` function for a given `k`.
 
+**Complexity:** time `O(1)`, memory `O(1)`.
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -577,6 +589,8 @@ Produces the same set of cells as `gridDisk`, but along with each cell's
 grid distance from the origin cell.
 
 Output order is not guaranteed.
+
+**Complexity:** time `O(k²·r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant), and `k` is the grid distance argument. These bounds apply when no pentagon is encountered. Otherwise the function falls back to the algorithm of `gridDiskDistancesSafe`, which uses `O(k)` stack (and allocates `O(k²)` heap memory if `distances` is `NULL`). The fallback uses a linear-probing hash set and may revisit cells, so its worst case is super-quadratic in `k` (loosely `O(k³·(r + k²))`), though it is typically close to `O(k²·r)`.
 
 <Tabs
   groupId="language"
@@ -679,6 +693,8 @@ encountered. In this case, the output in the `out` array is undefined.
 
 Users can fall back to calling the slower but more robust `gridDiskDistances`.
 
+**Complexity:** time `O(k²·r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant), and `k` is the grid distance argument.
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -769,6 +785,8 @@ Output is placed in the provided array in order of increasing distance from
 the origin. The distances in hexagons is placed in the distances array at
 the same offset. The provided array must be of size `maxGridDiskSize(k)`.
 
+**Complexity:** time `O(k²·r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant), and `k` is the grid distance argument.
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -854,6 +872,8 @@ Output is placed in the provided array in order of increasing distance from
 the origin. The distances in hexagons is placed in the distances array at
 the same offset. The provided array must be of size `maxGridDiskSize(k)`.
 
+**Complexity:** time typically `O(k²·r)`, memory `O(k)` stack (recursion). Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant), and `k` is the grid distance argument. The algorithm uses the output array as a linear-probing hash set and may revisit cells, so its worst case is super-quadratic in `k` (loosely `O(k³·(r + k²))`).
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -936,6 +956,8 @@ This function is not exposed.
 `gridDisksUnsafe` takes an array of input cells and a max `k` and returns an
 array of cells sorted first by the original cell indices and then by the
 grid ring (0 to max), with no guaranteed sorting within each grid ring group.
+
+**Complexity:** time `O(n·k²·r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant), `k` is the grid distance argument, and `n` is the number of input cells.
 
 <Tabs
   groupId="language"
@@ -1034,6 +1056,8 @@ Notes:
  * Paths exist in the H3 grid of cells, and may not align closely with either
    Cartesian lines or great arcs.
 
+**Complexity:** time `O(d·r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant), and `d` is the grid distance between the two cells.
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -1127,6 +1151,8 @@ $ h3 gridPathCells -o 85283473fffffff -d 8528342bfffffff
 Number of cells in a grid path from the start cell to the end cell,
 to be used for allocating memory.
 
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -1214,6 +1240,8 @@ Produces local IJ coordinates for an H3 cell anchored by an origin.
 
 This function's output is not guaranteed to be compatible across different
 versions of H3.
+
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
 
 <Tabs
   groupId="language"
@@ -1312,6 +1340,8 @@ Produces an H3 cell from local IJ coordinates anchored by an origin.
 
 This function's output is not guaranteed to be compatible across different
 versions of H3.
+
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
 
 <Tabs
   groupId="language"

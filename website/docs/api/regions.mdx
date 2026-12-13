@@ -21,6 +21,8 @@ Containment is determined by centroids of the cells, so that a partitioning
 of polygons (covering an area without overlaps) will result in
 a partitioning of H3 cells.
 
+**Complexity:** time expected `O(M + (C + B)·(V + r))`, memory `O(M + H)` heap. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant), `V` is the total number of polygon vertices, `H` is the number of holes, `C` is the number of output cells, `B` is the number of cells along the polygon boundary, and `M` is the estimate returned by `maxPolygonToCellsSize`. Internal linear-probing hash sets can add up to a factor of `M` to the time in the worst case.
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -137,6 +139,8 @@ $ h3 polygonToCells -r 7 -p "[[37.813318999983238, -122.4089866999972145], [37.7
 Provides an upper bound on the number of cells needed for memory allocation
 purposes when computing `polygonToCells` on the given GeoJSON-like data structure.
 
+**Complexity:** time `O(V)`, memory `O(1)`. Here `V` is the total number of polygon vertices.
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -236,6 +240,8 @@ It produces a collection of cells that are contained within the polygon.
 This function differs from `polygonToCells` in that it uses an experimental
 new algorithm which supports center-based, fully-contained, and
 overlapping containment modes.
+
+**Complexity:** time approximately `O(C + B·(V + r))`, memory `O(H)` heap. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant), `V` is the total number of polygon vertices, `H` is the number of holes, `C` is the number of output cells, and `B` is the number of cells along the polygon boundary. Cells fully inside the polygon are expanded without geometry tests; only cells touching the boundary are tested against the polygon.
 
 <Tabs
   groupId="language"
@@ -392,6 +398,8 @@ This function is not exposed in the CLI bindings.
 Provides an upper bound on the number of cells needed for memory allocation
 purposes when computing `polygonToCellsExperimental` on the given GeoJSON-like data structure.
 
+**Complexity:** time typically `O(V + r)`, memory `O(H)` heap. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant), `V` is the total number of polygon vertices, and `H` is the number of holes. The estimate is made by running the algorithm at a coarse resolution.
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -477,6 +485,8 @@ It is expected that all cells in the set have the same resolution and
 that the set contains no duplicates. Behavior is undefined if duplicates
 or multiple resolutions are present, and the algorithm may produce
 unexpected or invalid output.
+
+**Complexity:** time expected `O(n·log n + n·r)`, memory `O(n)` heap. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant), and `n` is the number of input cells. The output is additionally heap allocated, with size proportional to the number of vertices in the outline.
 
 <Tabs
   groupId="language"
@@ -585,6 +595,8 @@ $ h3 cellsToMultiPolygon -c 872830828ffffff,87283082effffff
 
 Free all allocated memory for a linked geo structure. The caller is
 responsible for freeing memory allocated to the input polygon struct.
+
+**Complexity:** time linear in the size of the structure, memory `O(1)`.
 
 <Tabs
   groupId="language"
