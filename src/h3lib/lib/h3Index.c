@@ -942,6 +942,10 @@ H3Index _h3Rotate60cw(H3Index h) {
  * @param res The cell resolution.
  * @return The encoded H3Index (or H3_NULL on failure).
  */
+// floor((2n+7)/14) == lround(n/7.0) for all ints n (no ties exist)
+#define H3_FLOORDIV14(x) ((x) >= 0 ? (x) / 14 : -((-(x) + 13) / 14))
+#define H3_RND7(n) H3_FLOORDIV14(2 * (n) + 7)
+
 H3Index _faceIjkToH3(const FaceIJK *fijk, int res) {
     // initialize the index
     H3Index h = H3_INIT;
@@ -970,24 +974,30 @@ H3Index _faceIjkToH3(const FaceIJK *fijk, int res) {
     // digits
     CoordIJK *ijk = &fijkBC.coord;
     for (int r = res - 1; r >= 0; r--) {
-        CoordIJK lastIJK = *ijk;
-        CoordIJK lastCenter;
+        // integer rounding: round(n/7) == floor((2n+7)/14); n/7 is never a tie
+        int li = ijk->i, lj = ijk->j, lk = ijk->k;
+        int a = li - lk, b = lj - lk;
+        CoordIJK c;
         if (isResolutionClassIII(r + 1)) {
-            // rotate ccw
-            _upAp7(ijk);
-            lastCenter = *ijk;
-            _downAp7(&lastCenter);
+            ijk->i = H3_RND7(3 * a - b);
+            ijk->j = H3_RND7(a + 2 * b);
+            ijk->k = 0;
+            _ijkNormalize(ijk);
+            c.i = 3 * ijk->i + ijk->j;
+            c.j = 3 * ijk->j + ijk->k;
+            c.k = ijk->i + 3 * ijk->k;
         } else {
-            // rotate cw
-            _upAp7r(ijk);
-            lastCenter = *ijk;
-            _downAp7r(&lastCenter);
+            ijk->i = H3_RND7(2 * a + b);
+            ijk->j = H3_RND7(3 * b - a);
+            ijk->k = 0;
+            _ijkNormalize(ijk);
+            c.i = 3 * ijk->i + ijk->k;
+            c.j = ijk->i + 3 * ijk->j;
+            c.k = ijk->j + 3 * ijk->k;
         }
-
-        CoordIJK diff;
-        _ijkSub(&lastIJK, &lastCenter, &diff);
+        _ijkNormalize(&c);
+        CoordIJK diff = {li - c.i, lj - c.j, lk - c.k};
         _ijkNormalize(&diff);
-
         H3_SET_INDEX_DIGIT(h, r + 1, _unitIjkToDigit(&diff));
     }
 
