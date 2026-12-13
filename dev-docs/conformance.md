@@ -447,10 +447,9 @@ mkConformance -o tests/inputfiles [-s <seed>] [-g <group-or-file>]...
 The group directories must already exist. `-g` restricts the run to one
 group (`inspection`) or one file (`floats/cells.jsonl`) and may be repeated.
 
-The generator computes no hashes itself; SHA-256 comes from the platform's
-tool. The manifest is written in a second step from the hashes of the
-record files it is to list, in the format `sha256sum` and
-`cmake -E sha256sum` print:
+The manifest is written in a second step from the hashes of the record
+files it is to list, in the format `sha256sum` and `cmake -E sha256sum`
+print:
 
 ```
 cd tests/inputfiles

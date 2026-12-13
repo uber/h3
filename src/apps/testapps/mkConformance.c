@@ -31,12 +31,11 @@
  *  `-g` restricts the run to one group (`inspection`) or one file
  *  (`floats/cells.jsonl`) and may be repeated.
  *
- *  This program computes no hashes; they come from the platform's SHA-256
- *  tool. `--manifest` writes `<out-dir>/manifest.json` for the record files
- *  named on stdin, one `<sha256>  <path>` line each as `sha256sum` or
+ *  `--manifest` writes `<out-dir>/manifest.json` for the record files named
+ *  on stdin, one `<sha256>  <path>` line each as `sha256sum` or
  *  `cmake -E sha256sum` print them from `<out-dir>`. `--digest-text` and
  *  `--pattern-text` write the text of one digest stream to stdout, to be
- *  piped into that tool: one stream at one resolution, optionally limited
+ *  piped into `sha256sum`: one stream at one resolution, optionally limited
  *  to a range of base cells, or the first `<count>` validity patterns.
  *  scripts/conformance_digests.sh assembles the digests group from them.
  *
