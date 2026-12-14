@@ -42,6 +42,7 @@ H3Error polygonToCells(const GeoPolygon *geoPolygon, int res, uint32_t flags, H3
 
 In C, `polygonToCells` takes a `GeoPolygon` struct and preallocated,
 zeroed memory, and fills it with the covering cells.
+The vertices of `geoPolygon` are in radians.
 
 Returns 0 (`E_SUCCESS`) on success.
 
@@ -258,6 +259,7 @@ H3Error polygonToCellsExperimental(const GeoPolygon *geoPolygon, int res, uint32
 
 In C, `polygonToCellsExperimental` takes a `GeoPolygon` struct and preallocated,
 zeroed memory, and fills it with the covering cells.
+The vertices of `geoPolygon` are in radians.
 
 `size` should be the size in number of `H3Index`s of `out`.
 
@@ -496,6 +498,8 @@ unexpected or invalid output.
 ```c
 H3Error cellsToLinkedMultiPolygon(const H3Index *h3Set, const int numHexes, LinkedGeoPolygon *out);
 ```
+
+The vertices written to `out` are in radians.
 
 It is the responsibility of the caller to call `destroyLinkedPolygon` on the
 populated linked geo structure, or the memory for that structure will

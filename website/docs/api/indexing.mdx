@@ -11,6 +11,16 @@ import TabItem from '@theme/TabItem';
 These functions are used for finding the H3 cell index containing coordinates,
 and for finding the center and boundary of H3 cells.
 
+:::note
+
+The C library works in **radians**: the `lat` and `lng` fields of `LatLng`
+(also used by `CellBoundary`, `GeoLoop` and `GeoPolygon`) are in radians.
+The bindings and the `h3` command line tool take and return **degrees**.
+In C, use [`degsToRads`](./misc#degstorads) and [`radsToDegs`](./misc#radstodegs)
+to convert.
+
+:::
+
 ## latLngToCell
 
 Indexes the location at the specified resolution,
@@ -37,6 +47,8 @@ For more information, see the
 ```c
 H3Error latLngToCell(const LatLng *g, int res, H3Index *out);
 ```
+
+The latitude and longitude in `g` are in radians.
 
 Returns 0 (`E_SUCCESS`) on success.
 
@@ -143,6 +155,8 @@ distance from the center of the icosahedron face.
 H3Error cellToLatLng(H3Index cell, LatLng *g);
 ```
 
+The latitude and longitude written to `g` are in radians.
+
 Returns 0 (`E_SUCCESS`) on success.
 
 </TabItem>
@@ -241,6 +255,8 @@ For more information, see the
 ```c
 H3Error cellToBoundary(H3Index cell, CellBoundary *bndry);
 ```
+
+The vertices written to `bndry` are in radians.
 
 Returns 0 (`E_SUCCESS`) on success.
 
