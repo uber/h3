@@ -15,6 +15,8 @@ These functions provide metadata about an H3 index, such as its resolution or ba
 Returns the resolution of the index.
 (Works for cells, edges, and vertexes.)
 
+**Complexity:** time `O(1)`, memory `O(1)`.
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -104,6 +106,8 @@ $ h3 getResolution -c 85283473fffffff
 Returns the base cell number of the index.
 (Works for cells, edges, and vertexes.)
 
+**Complexity:** time `O(1)`, memory `O(1)`.
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -191,6 +195,8 @@ $ h3 getBaseCellNumber -c 85283473fffffff
 
 Returns an [indexing digit](https://h3geo.org/docs/library/index/cell) of the index.
 Works for cells, edges and vertexes.
+
+**Complexity:** time `O(1)`, memory `O(1)`.
 
 <Tabs
   groupId="language"
@@ -287,6 +293,8 @@ in that case they will be 7 for valid cells.
 Creates a cell from its components (resolution, base cell number, and indexing digits).
 This is the inverse operation of `getResolution`, `getBaseCellNumber`, and `getIndexDigit`.
 Only allows for constructing valid H3 cells, and will return an error if the provided components would create an invalid cell.
+
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
 
 <Tabs
   groupId="language"
@@ -402,6 +410,8 @@ When constructing a cell from a pentagon base cell, digit `1` (K_AXES_DIGIT) is 
 
 Converts the string representation to `H3Index` (`uint64_t`) representation.
 
+**Complexity:** time `O(1)`, memory `O(1)`.
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -484,6 +494,8 @@ $ h3 stringToInt -c 85283473fffffff
 ## h3ToString
 
 Converts the `H3Index` representation of the index to the string representation.
+
+**Complexity:** time `O(1)`, memory `O(1)`.
 
 <Tabs
   groupId="language"
@@ -570,6 +582,8 @@ $ h3 intToString -c 599686042433355775
 ## isValidCell
 
 Returns non-zero if this is a valid H3 cell index.
+
+**Complexity:** time `O(1)`, memory `O(1)`.
 
 <Tabs
   groupId="language"
@@ -660,6 +674,8 @@ true
 
 Returns non-zero if this is a valid H3 index for any mode (cell, directed edge, or vertex).
 That is, this returns true if any of the functions `isValidCell`, `isValidDirectedEdge`, or `isValidVertex` would return true.
+
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
 
 <Tabs
   groupId="language"
@@ -752,6 +768,8 @@ true
 
 Returns non-zero if this index has a resolution with Class III orientation.
 
+**Complexity:** time `O(1)`, memory `O(1)`.
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -840,6 +858,8 @@ true
 ## isPentagon
 
 Returns non-zero if this index represents a pentagonal cell.
+
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
 
 <Tabs
   groupId="language"
@@ -930,6 +950,8 @@ false
 
 Find all icosahedron faces intersected by a given H3 cell.
 Faces are represented as integers from 0-19, inclusive.
+
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
 
 <Tabs
   groupId="language"
@@ -1023,6 +1045,8 @@ $ h3 getIcosahedronFaces -c 85283473fffffff
 ## maxFaceCount
 
 Returns the maximum number of icosahedron faces the given H3 index may intersect.
+
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
 
 <Tabs
   groupId="language"

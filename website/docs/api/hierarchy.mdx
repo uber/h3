@@ -20,6 +20,8 @@ the provided resolution. If the input cell has resolution `r`, then
 `parentRes = r - 1` would give the immediate parent,
 `parentRes = r - 2` would give the grandparent, and so on.
 
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -115,6 +117,8 @@ $ h3 cellToParent -c 85283473fffffff -r 4
 
 Provides the children (descendant) cells of `cell` at
 resolution `childRes`.
+
+**Complexity:** time `O(c)`, memory `O(1)`. Here `c` is the number of children.
 
 <Tabs
   groupId="language"
@@ -212,6 +216,8 @@ $ h3 cellToChildren -c 85283473fffffff -r 6
 ## cellToChildrenSize
 
 Provides the number of children at a given resolution of the given cell.
+
+**Complexity:** time `O(1)`, memory `O(1)`.
 
 <Tabs
   groupId="language"
@@ -311,6 +317,8 @@ $ h3 cellToChildrenSize -c 85283473fffffff -r 6
 
 Provides the center child (finer) cell contained by `cell` at resolution `childRes`.
 
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -409,6 +417,8 @@ Provides the position of the child cell within an ordered list of all children o
 The order of the ordered list is the same as that returned by `cellToChildren`.
 This is the complement of `childPosToCell`.
 
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -501,6 +511,8 @@ $ h3 cellToChildPos -c 85283473fffffff -r 3
 Provides the child cell at a given position within an ordered list of all children of `parent` at the specified resolution `childRes`.
 The order of the ordered list is the same as that returned by `cellToChildren`.
 This is the complement of `cellToChildPos`.
+
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
 
 <Tabs
   groupId="language"
@@ -599,6 +611,8 @@ Compacts a collection of H3 cells by recursively replacing children cells
 with their parents if all children are present.
 Input cells must all share the same resolution.
 
+**Complexity:** time expected `O(n)`, memory `O(n)` heap. Here `n` is the number of input cells. An internal linear-probing hash set can degrade the time to `O(n²)` in the worst case.
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -695,6 +709,8 @@ $ h3 compactCells -c 85283473fffffff,85283447fffffff,8528347bfffffff,85283463fff
 Uncompacts the set `compactedSet` of indexes to the resolution `res`.
 `h3Set` must be at least of size `uncompactCellsSize(compactedSet, numHexes, res)`.
 
+**Complexity:** time `O(n + s)`, memory `O(1)`. Here `n` is the number of input cells, and `s` is the size of the output.
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -790,6 +806,8 @@ $ h3 uncompactCells -r 5 -c 85283447fffffff,8528340ffffffff,8528340bfffffff,8528
 
 Provides the total resulting number of cells if uncompacting a cell set to
 a given resolution.
+
+**Complexity:** time `O(n)`, memory `O(1)`. Here `n` is the number of input cells.
 
 <Tabs
   groupId="language"

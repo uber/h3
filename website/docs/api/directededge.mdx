@@ -15,6 +15,8 @@ edge from one cell to a neighboring cell.
 
 Determines whether or not the provided H3 cells are neighbors.
 
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -111,6 +113,8 @@ true
 Provides a directed edge H3 index based on the provided origin and
 destination.
 
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -203,6 +207,8 @@ $ h3 cellsToDirectedEdge -o 85283473fffffff -d 85283477fffffff
 
 Determines if the provided H3Index is a valid unidirectional edge index.
 
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -292,6 +298,8 @@ true
 ## getDirectedEdgeOrigin
 
 Provides the origin hexagon from the directed edge H3Index.
+
+**Complexity:** time `O(1)`, memory `O(1)`.
 
 <Tabs
   groupId="language"
@@ -383,6 +391,8 @@ $ h3 getDirectedEdgeOrigin -c 115283473fffffff
 
 Provides the destination hexagon from the directed edge H3Index.
 
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -473,6 +483,8 @@ $ h3 getDirectedEdgeDestination -c 115283473fffffff
 ## directedEdgeToCells
 
 Provides the origin-destination pair of cells for the given directed edge.
+
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
 
 <Tabs
   groupId="language"
@@ -566,6 +578,8 @@ $ h3 directedEdgeToCells -c 115283473fffffff
 ## originToDirectedEdges
 
 Provides all of the directed edges from the current cell.
+
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
 
 <Tabs
   groupId="language"
@@ -663,6 +677,8 @@ $ h3 originToDirectedEdges -c 85283473fffffff
 Provides the geographic lat/lng coordinates defining the directed edge.
 Note that this may be more than two points for complex edges.
 
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -755,6 +771,8 @@ $ h3 directedEdgeToBoundary -c 115283473fffffff
 ## reverseDirectedEdge
 
 Returns the directed edge index that represents the same edge in the opposite direction (i.e., with origin and destination cells swapped).
+
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
 
 <Tabs
   groupId="language"
