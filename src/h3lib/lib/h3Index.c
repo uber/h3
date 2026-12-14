@@ -1101,32 +1101,47 @@ int _h3ToFaceIjkWithInitializedFijk(H3Index h, FaceIJK *fijk) {
     static const int dI[8] = {0, 0, 0, 0, 1, 1, 1, 0};
     static const int dJ[8] = {0, 0, 1, 1, 0, 0, 1, 0};
     static const int dK[8] = {0, 1, 0, 1, 0, 1, 0, 0};
-    int i = ijk->i, j = ijk->j, k = ijk->k;
-    for (int r = 1; r <= res; r++) {
-        int ni, nj, nk;
-        if (isResolutionClassIII(r)) {
-            // Class III == rotate ccw
-            ni = 3 * i + j;
-            nj = 3 * j + k;
-            nk = i + 3 * k;
-        } else {
-            // Class II == rotate cw
-            ni = 3 * i + k;
-            nj = i + 3 * j;
-            nk = j + 3 * k;
-        }
+    // Each resolution step is v -> M v + d, where M is the ccw (class III) or
+    // cw (class II) aperture 7 matrix and d the digit's unit vector. The two
+    // matrices commute and ccw * cw = 7 * identity modulo (1,1,1), so after n
+    // further steps the digit's weight is 7^(n/2) (n even) or 7^((n-1)/2) times
+    // one matrix (n odd). That matrix is that of resolution r + 1, which has
+    // the parity of res, so it is the same for every odd n. Accumulate the two
+    // groups separately, apply the matrix once, and normalize once.
+    int pw = 1;  // 7^(floor(n / 2))
+    int ea[3] = {0, 0, 0}, oa[3] = {0, 0, 0};
+    for (int r = res; r >= 1; r--) {
         int d = H3_GET_INDEX_DIGIT(h, r);
-        // digits 1..6 are unit vectors; 0 and 7 add nothing here
-        // (invalid digits are rejected before this call)
-        ni += dI[d];
-        nj += dJ[d];
-        nk += dK[d];
-        int m = ni < nj ? ni : nj;
-        if (nk < m) m = nk;
-        i = ni - m;
-        j = nj - m;
-        k = nk - m;
+        int n = res - r;
+        int *acc = (n & 1) ? oa : ea;
+        acc[0] += pw * dI[d];
+        acc[1] += pw * dJ[d];
+        acc[2] += pw * dK[d];
+        if (n & 1) pw *= 7;
     }
+    // pw is now 7^(floor(res / 2)); start coordinates follow the same rule
+    int v0[3] = {ijk->i, ijk->j, ijk->k};
+    int tot[3] = {ea[0] + pw * 0, ea[1], ea[2]};
+    int odd[3] = {oa[0], oa[1], oa[2]};
+    if (res & 1) {
+        for (int c = 0; c < 3; c++) odd[c] += pw * v0[c];
+    } else {
+        for (int c = 0; c < 3; c++) tot[c] += pw * v0[c];
+    }
+    if (res & 1) {
+        // ccw matrix (class III)
+        tot[0] += 3 * odd[0] + odd[1];
+        tot[1] += 3 * odd[1] + odd[2];
+        tot[2] += odd[0] + 3 * odd[2];
+    } else {
+        // cw matrix (class II)
+        tot[0] += 3 * odd[0] + odd[2];
+        tot[1] += odd[0] + 3 * odd[1];
+        tot[2] += odd[1] + 3 * odd[2];
+    }
+    int m = tot[0] < tot[1] ? tot[0] : tot[1];
+    if (tot[2] < m) m = tot[2];
+    int i = tot[0] - m, j = tot[1] - m, k = tot[2] - m;
     ijk->i = i;
     ijk->j = j;
     ijk->k = k;
