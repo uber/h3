@@ -155,6 +155,21 @@ SUITE(polygonInternal) {
             "does not contain outside point to the east of the antimeridian");
     }
 
+    TEST(pointInsideGeoLoopTransmeridianOutOfRangeLng) {
+        // The east edge of this loop is at longitude 3.12, written as
+        // 3.12 - 4 pi. Normalizing that once still leaves it negative, so the
+        // ray intersection must be normalized again.
+        double eastLng = 3.12 - 2 * M_2PI;
+        LatLng verts[] = {
+            {-0.1, 3.0}, {-0.1, eastLng}, {0.1, eastLng}, {0.1, 3.0}};
+        GeoLoop geoloop = {.numVerts = 4, .verts = verts};
+        BBox bbox = {0.1, -0.1, -3.0, 3.0};
+
+        LatLng point = {0.0, 3.1};
+        t_assert(pointInsideGeoLoop(&geoloop, &bbox, &point),
+                 "contains point west of an out of range transmeridian edge");
+    }
+
     TEST(pointInsideLinkedGeoLoop) {
         LatLng somewhere = {1, 2};
         LatLng inside = {0.659, -2.136};

@@ -228,7 +228,9 @@ H3Error cellToLocalIjk(H3Index origin, H3Index h3, CoordIJK *out) {
             pentagonRotations = PENTAGON_ROTATIONS[revDir][indexLeadingDigit];
         }
 
-        if (pentagonRotations < 0 || directionRotations < 0) {
+        // directionRotations is only nonzero when it equals pentagonRotations,
+        // so its check never decides the result
+        if (pentagonRotations < 0 || NEVER(directionRotations < 0)) {
             // This occurs when an invalid K axis digit is present
             return E_CELL_INVALID;
         }
@@ -483,8 +485,10 @@ H3Error localIjkToCell(H3Index origin, const CoordIJK *ijk, H3Index *out) {
         const int originLeadingDigit = _h3LeadingNonZeroDigit(origin);
         const int indexLeadingDigit = _h3LeadingNonZeroDigit(*out);
 
+        // As above, *out is built by this function and should never have an
+        // invalid digit
         if (originLeadingDigit == INVALID_DIGIT ||
-            indexLeadingDigit == INVALID_DIGIT) {
+            NEVER(indexLeadingDigit == INVALID_DIGIT)) {
             return E_CELL_INVALID;
         }
         const int withinPentagonRotations =

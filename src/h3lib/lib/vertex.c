@@ -331,7 +331,8 @@ H3Error H3_EXPORT(edgeToVertexes)(H3Index edge, H3Index *v1, H3Index *v2) {
     }
     H3Index origin;
     H3Error originError = H3_EXPORT(getDirectedEdgeOrigin)(edge, &origin);
-    if (originError) {
+    // This is unreachable, since isValidDirectedEdge checks the mode
+    if (NEVER(originError)) {
         return originError;
     }
 
@@ -350,7 +351,9 @@ H3Error H3_EXPORT(edgeToVertexes)(H3Index edge, H3Index *v1, H3Index *v2) {
 
     // Convert the vertex numbers to H3 vertex indexes
     H3Error v1Error = H3_EXPORT(cellToVertex)(origin, startVertexNum, v1);
-    if (v1Error) {
+    // This is unreachable, since origin is a valid cell and startVertexNum is
+    // in range
+    if (NEVER(v1Error)) {
         return v1Error;
     }
     return H3_EXPORT(cellToVertex)(origin, endVertexNum, v2);
