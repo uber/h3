@@ -1108,17 +1108,38 @@ int _h3ToFaceIjkWithInitializedFijk(H3Index h, FaceIJK *fijk) {
          (fijk->coord.i == 0 && fijk->coord.j == 0 && fijk->coord.k == 0)))
         possibleOverage = 0;
 
+    static const int dI[8] = {0, 0, 0, 0, 1, 1, 1, 0};
+    static const int dJ[8] = {0, 0, 1, 1, 0, 0, 1, 0};
+    static const int dK[8] = {0, 1, 0, 1, 0, 1, 0, 0};
+    int i = ijk->i, j = ijk->j, k = ijk->k;
     for (int r = 1; r <= res; r++) {
+        int ni, nj, nk;
         if (isResolutionClassIII(r)) {
             // Class III == rotate ccw
-            _downAp7(ijk);
+            ni = 3 * i + j;
+            nj = 3 * j + k;
+            nk = i + 3 * k;
         } else {
             // Class II == rotate cw
-            _downAp7r(ijk);
+            ni = 3 * i + k;
+            nj = i + 3 * j;
+            nk = j + 3 * k;
         }
-
-        _neighbor(ijk, H3_GET_INDEX_DIGIT(h, r));
+        int d = H3_GET_INDEX_DIGIT(h, r);
+        // digits 1..6 are unit vectors; 0 and 7 add nothing here
+        // (invalid digits are rejected before this call)
+        ni += dI[d];
+        nj += dJ[d];
+        nk += dK[d];
+        int m = ni < nj ? ni : nj;
+        if (nk < m) m = nk;
+        i = ni - m;
+        j = nj - m;
+        k = nk - m;
     }
+    ijk->i = i;
+    ijk->j = j;
+    ijk->k = k;
 
     return possibleOverage;
 }
