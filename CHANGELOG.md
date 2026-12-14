@@ -11,6 +11,7 @@ The public API of this library consists of the functions declared in file
 
 ### Fixed
 - `areNeighborCells` returns `E_CELL_INVALID` for more invalid cells that share a parent with the other cell, including at resolution 1, rather than reporting them as neighbors. (#1330, #1331)
+- `polygonToCellsExperimental` with `CONTAINMENT_OVERLAPPING` now returns a cell whose center lies in a hole that is wholly inside the cell. (#1326)
 
 ## [4.6.0] - 2026-11-18
 ### Added
