@@ -8,6 +8,7 @@ The public API of this library consists of the functions declared in file
 ## [Unreleased]
 ### Added
 - Added `edgeToVertexes` to H3 CLI. (#1324)
+- Added a comparison of A5 and H3 cell geometry and area to the documentation. (#1081)
 
 ### Fixed
 - `areNeighborCells` returns `E_CELL_INVALID` for more invalid cells that share a parent with the other cell, including at resolution 1, rather than reporting them as neighbors. (#1330, #1331)
