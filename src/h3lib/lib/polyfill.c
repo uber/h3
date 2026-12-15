@@ -522,7 +522,8 @@ void iterStepPolygonCompact(IterCellsPolygonCompact *iter) {
                 // this can work for the max size calculation
                 BBox bbox;
                 H3Error bboxErr = cellToBBox(cell, &bbox, true);
-                if (bboxErr) {
+                // Unreachable: the iterator only produces valid cells
+                if (NEVER(bboxErr)) {
                     iterErrorPolygonCompact(iter, bboxErr);
                     return;
                 }

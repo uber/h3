@@ -144,5 +144,9 @@ SUITE(Vec3d) {
         Vec3d infZ = {.x = 0.0, .y = 0.0, .z = -INFINITY};
         t_assert(vec3ToCell(&infZ, 0, &out) == E_DOMAIN,
                  "infinite z is rejected");
+        Vec3d nanY = {.x = 0.0, .y = NAN, .z = 0.0};
+        t_assert(vec3ToCell(&nanY, 0, &out) == E_DOMAIN, "NaN y is rejected");
+        Vec3d nanZ = {.x = 0.0, .y = 0.0, .z = NAN};
+        t_assert(vec3ToCell(&nanZ, 0, &out) == E_DOMAIN, "NaN z is rejected");
     }
 }

@@ -897,7 +897,10 @@ H3Error H3_EXPORT(maxPolygonToCellsSize)(const GeoPolygon *geoPolygon, int res,
     // failing
     int64_t totalVerts = geoloop.numVerts;
     for (int i = 0; i < geoPolygon->numHoles; i++) {
-        if (ADD_INT64S_OVERFLOWS(totalVerts, geoPolygon->holes[i].numVerts)) {
+        // Unreachable: at most INT_MAX + 1 loops of at most INT_MAX vertices
+        // each cannot overflow an int64_t
+        if (NEVER(ADD_INT64S_OVERFLOWS(totalVerts,
+                                       geoPolygon->holes[i].numVerts))) {
             return E_MEMORY_ALLOC;
         }
         totalVerts += geoPolygon->holes[i].numVerts;
@@ -907,7 +910,9 @@ H3Error H3_EXPORT(maxPolygonToCellsSize)(const GeoPolygon *geoPolygon, int res,
     // resolution, the line tracing needs an extra buffer than the estimator
     // function provides (but beefing that up to cover causes most situations to
     // overallocate memory)
-    if (ADD_INT64S_OVERFLOWS(numHexagons, POLYGON_TO_CELLS_BUFFER)) {
+    // Unreachable: the bbox estimate is bounded by the area of the sphere, and
+    // totalVerts is bounded as above, so neither is near INT64_MAX
+    if (NEVER(ADD_INT64S_OVERFLOWS(numHexagons, POLYGON_TO_CELLS_BUFFER))) {
         return E_MEMORY_ALLOC;
     }
     numHexagons += POLYGON_TO_CELLS_BUFFER;
