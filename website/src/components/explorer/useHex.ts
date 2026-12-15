@@ -112,6 +112,9 @@ export const ZOOM_TO_RESOLUTION: Record<number, number> = {
   19: 13,
   20: 14,
   21: 15,
+  // One past the finest resolution, because the clickable grid is drawn one
+  // resolution coarser than the value here.
+  22: 16,
 };
 
 export const RESOLUTION_TO_ZOOM: Record<number, number> = Object.entries(
