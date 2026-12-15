@@ -128,7 +128,9 @@ export function ExplorerMap(opts) {
           ],
           {
             maxZoom: hasVertex ? 22 : undefined,
-            padding: 96,
+            // fitBounds throws if the padding leaves no room for the bounds,
+            // which would crash the page when the map is small.
+            padding: Math.min(96, Math.min(width, height) / 4),
           },
         );
 
