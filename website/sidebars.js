@@ -18,6 +18,7 @@ module.exports = {
         label: "Comparisons",
         items: [
           "comparisons/s2",
+          "comparisons/a5",
           "comparisons/geohash",
           "comparisons/hexbin",
           "comparisons/admin",
