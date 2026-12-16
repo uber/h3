@@ -19,14 +19,19 @@ import { GeoJsonLayer, PathLayer, ScatterplotLayer } from "deck.gl";
 import { PathStyleExtension } from "@deck.gl/extensions";
 import { useColorMode } from "@docusaurus/theme-common";
 
+// Mapbox does not zoom in any further than this, so letting deck.gl go past it
+// would put the cells out of sync with the base map.
+const MAX_ZOOM = 22;
+const MIN_ZOOM = 0;
+
 const INITIAL_VIEW_STATE = {
   longitude: -74.012,
   latitude: 40.705,
   zoom: 2.5,
   pitch: 0,
   bearing: 0,
-  maxZoom: 22,
-  minZoom: 0,
+  maxZoom: MAX_ZOOM,
+  minZoom: MIN_ZOOM,
 };
 
 const LIGHT_MAP_STYLE = "mapbox://styles/mapbox/light-v11";
@@ -120,15 +125,16 @@ export function ExplorerMap(opts) {
         width > 1 &&
         height > 1
       ) {
-        const hasVertex = userVertexes.length > 0;
         const { latitude, longitude, zoom } = viewport.fitBounds(
           [
             [minX, minY],
             [maxX, maxY],
           ],
           {
-            maxZoom: hasVertex ? 22 : undefined,
-            padding: 96,
+            maxZoom: MAX_ZOOM,
+            // fitBounds throws if the padding leaves no room for the bounds,
+            // which would crash the page when the map is small.
+            padding: Math.min(96, Math.min(width, height) / 4),
           },
         );
 
@@ -136,6 +142,8 @@ export function ExplorerMap(opts) {
           latitude,
           longitude,
           zoom,
+          maxZoom: MAX_ZOOM,
+          minZoom: MIN_ZOOM,
           transitionInterpolator: new FlyToInterpolator(),
           transitionDuration: 1600,
         });

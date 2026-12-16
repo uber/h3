@@ -57,6 +57,11 @@ const splitPolygon = ({ minLat, minLon, maxLat, maxLon }: Bounds) =>
     maxLon,
   }));
 
+// polygonToCells can fail on polygons that are both very wide and close to a
+// pole, so the visible area is split into slices no wider than this. It must
+// divide 180 so that no slice crosses the antimeridian.
+const MAX_SLICE_DEGREES = 90;
+
 function splitLongitudeRange(
   minLon: number,
   maxLon: number,
@@ -65,17 +70,13 @@ function splitLongitudeRange(
 
   let curPos = minLon;
 
-  const adjustedMax = adjustLongitude(maxLon);
-
   while (curPos < maxLon) {
+    const sliceEnd =
+      (Math.floor(curPos / MAX_SLICE_DEGREES) + 1) * MAX_SLICE_DEGREES;
+    const next = Math.min(sliceEnd, maxLon);
     const normalized = adjustLongitude(curPos);
-    const next = normalized < 0 ? 0 : 180;
-    curPos = curPos + next - normalized;
-    if (curPos > maxLon) {
-      result.push([normalized, adjustedMax]);
-    } else {
-      result.push([normalized, next]);
-    }
+    result.push([normalized, normalized + (next - curPos)]);
+    curPos = next;
   }
 
   return result;
@@ -112,6 +113,9 @@ export const ZOOM_TO_RESOLUTION: Record<number, number> = {
   19: 13,
   20: 14,
   21: 15,
+  // One past the finest resolution, because the clickable grid is drawn one
+  // resolution coarser than the value here.
+  22: 16,
 };
 
 export const RESOLUTION_TO_ZOOM: Record<number, number> = Object.entries(

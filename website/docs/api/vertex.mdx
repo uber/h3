@@ -16,6 +16,8 @@ Returns the index for the specified cell vertex.
 Valid vertex numbers are between 0 and 5 (inclusive)
 for hexagonal cells, and 0 and 4 (inclusive) for pentagonal cells.
 
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -107,6 +109,8 @@ $ h3 cellToVertex -v 2 -c 85283473fffffff
 ## cellToVertexes
 
 Returns the indexes for all vertexes of the given cell.
+
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
 
 <Tabs
   groupId="language"
@@ -202,6 +206,8 @@ $ h3 cellToVertexes -c 85283473fffffff
 
 Returns the latitude and longitude coordinates of the given vertex.
 
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -293,6 +299,8 @@ $ h3 vertexToLatLng -c 255283463fffffff
 ## isValidVertex
 
 Determines if the given H3 index represents a valid H3 vertex.
+
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
 
 <Tabs
   groupId="language"

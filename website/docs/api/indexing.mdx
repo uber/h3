@@ -29,6 +29,8 @@ This buckets the geographic point into the H3 grid.
 For more information, see the
 [algorithm description](../core-library/latLngToCellDesc).
 
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -136,6 +138,8 @@ of the cell on Earth due to distortion from the gnomonic
 projection within the icosahedron face it resides on and its
 distance from the center of the icosahedron face.
 
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -236,6 +240,8 @@ $ h3 cellToLatLng -c 85283473fffffff
 Finds the boundary of the cell.
 For more information, see the
 [algorithm description](../core-library/cellToBoundaryDesc).
+
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
 
 <Tabs
   groupId="language"

@@ -387,6 +387,15 @@ SUITE(BBoxInternal) {
                  "bboxHexEstimate of invalid latitude difference (0) fails");
     }
 
+    TEST(bboxHexEstimate_tiny) {
+        // The great circle distance across this bbox underflows to 0, so the
+        // raw estimate is 0 and must be clamped to 1.
+        int64_t numHexagons;
+        BBox bbox = {1e-200, 0.0, 1e-200, 0.0};
+        t_assertSuccess(bboxHexEstimate(&bbox, 0, &numHexagons));
+        t_assert(numHexagons == 1, "tiny bbox estimates at least one cell");
+    }
+
     TEST(bboxHexEstimate_ratio) {
         BBox bbox1 = {0.82294, 0.82273, 0.131671, 0.131668};
         BBox bbox2 = {0.131671, 0.131668, 0.82294, 0.82273};
