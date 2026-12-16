@@ -1087,6 +1087,27 @@ H3Error vec3ToCell(const Vec3d *v, int res, H3Index *out) {
  *        and normalized base cell coordinates.
  * @return Returns 1 if the possibility of overage exists, otherwise 0.
  */
+static const CoordIJK PAIR_COLS_ODD[3] = {{10, 3, 3}, {3, 10, 3}, {3, 3, 10}};
+static const CoordIJK PAIR_COLS_EVEN[3] = {{10, 3, 3}, {3, 10, 3}, {3, 3, 10}};
+static const CoordIJK PAIR_OFFSET_ODD[49] = {
+    {0, 0, 0}, {0, 0, 1}, {0, 1, 0}, {0, 1, 1}, {1, 0, 0}, {1, 0, 1}, {1, 1, 0},
+    {1, 0, 3}, {1, 0, 4}, {1, 1, 3}, {1, 1, 4}, {2, 0, 3}, {2, 0, 4}, {2, 1, 3},
+    {0, 3, 1}, {0, 3, 2}, {0, 4, 1}, {0, 4, 2}, {1, 3, 1}, {1, 3, 2}, {1, 4, 1},
+    {1, 3, 4}, {1, 3, 5}, {1, 4, 4}, {1, 4, 5}, {2, 3, 4}, {2, 3, 5}, {2, 4, 4},
+    {3, 1, 0}, {3, 1, 1}, {3, 2, 0}, {3, 2, 1}, {4, 1, 0}, {4, 1, 1}, {4, 2, 0},
+    {4, 1, 3}, {4, 1, 4}, {4, 2, 3}, {4, 2, 4}, {5, 1, 3}, {5, 1, 4}, {5, 2, 3},
+    {3, 4, 1}, {3, 4, 2}, {3, 5, 1}, {3, 5, 2}, {4, 4, 1}, {4, 4, 2}, {4, 5, 1},
+};
+static const CoordIJK PAIR_OFFSET_EVEN[49] = {
+    {0, 0, 0}, {0, 0, 1}, {0, 1, 0}, {0, 1, 1}, {1, 0, 0}, {1, 0, 1}, {1, 1, 0},
+    {0, 1, 3}, {0, 1, 4}, {0, 2, 3}, {0, 2, 4}, {1, 1, 3}, {1, 1, 4}, {1, 2, 3},
+    {1, 3, 0}, {1, 3, 1}, {1, 4, 0}, {1, 4, 1}, {2, 3, 0}, {2, 3, 1}, {2, 4, 0},
+    {1, 4, 3}, {1, 4, 4}, {1, 5, 3}, {1, 5, 4}, {2, 4, 3}, {2, 4, 4}, {2, 5, 3},
+    {3, 0, 1}, {3, 0, 2}, {3, 1, 1}, {3, 1, 2}, {4, 0, 1}, {4, 0, 2}, {4, 1, 1},
+    {3, 1, 4}, {3, 1, 5}, {3, 2, 4}, {3, 2, 5}, {4, 1, 4}, {4, 1, 5}, {4, 2, 4},
+    {4, 3, 1}, {4, 3, 2}, {4, 4, 1}, {4, 4, 2}, {5, 3, 1}, {5, 3, 2}, {5, 4, 1},
+};
+
 int _h3ToFaceIjkWithInitializedFijk(H3Index h, FaceIJK *fijk) {
     CoordIJK *ijk = &fijk->coord;
     int res = H3_GET_RESOLUTION(h);
@@ -1098,7 +1119,39 @@ int _h3ToFaceIjkWithInitializedFijk(H3Index h, FaceIJK *fijk) {
          (fijk->coord.i == 0 && fijk->coord.j == 0 && fijk->coord.k == 0)))
         possibleOverage = 0;
 
-    for (int r = 1; r <= res; r++) {
+    // Two resolutions per step: the two aperture-7 rotations and the two
+    // digit offsets combine into one linear map (PAIR_COLS_*) plus a table
+    // of 49 offsets indexed by the pair of digits. Each stock step only
+    // shifts the representative by a multiple of (1,1,1), which both maps
+    // preserve, so one normalize at the end gives the same canonical result.
+    int r = 1;
+    for (; r + 1 <= res; r += 2) {
+        const CoordIJK *cols = (r & 1) ? PAIR_COLS_ODD : PAIR_COLS_EVEN;
+        const CoordIJK *offs = (r & 1) ? PAIR_OFFSET_ODD : PAIR_OFFSET_EVEN;
+        int d1 = H3_GET_INDEX_DIGIT(h, r);
+        int d2 = H3_GET_INDEX_DIGIT(h, r + 1);
+        if (d1 > 6 || d2 > 6) {
+            // Not a valid index: keep the per-digit steps (digits >6 are
+            // no-ops)
+            if (r & 1)
+                _downAp7(ijk);
+            else
+                _downAp7r(ijk);
+            _neighbor(ijk, d1);
+            if (!(r & 1))
+                _downAp7(ijk);
+            else
+                _downAp7r(ijk);
+            _neighbor(ijk, d2);
+            continue;
+        }
+        const CoordIJK *t = &offs[7 * d1 + d2];
+        int i = ijk->i, j = ijk->j, k = ijk->k;
+        ijk->i = cols[0].i * i + cols[1].i * j + cols[2].i * k + t->i;
+        ijk->j = cols[0].j * i + cols[1].j * j + cols[2].j * k + t->j;
+        ijk->k = cols[0].k * i + cols[1].k * j + cols[2].k * k + t->k;
+    }
+    if (r <= res) {
         if (isResolutionClassIII(r)) {
             // Class III == rotate ccw
             _downAp7(ijk);
@@ -1106,9 +1159,9 @@ int _h3ToFaceIjkWithInitializedFijk(H3Index h, FaceIJK *fijk) {
             // Class II == rotate cw
             _downAp7r(ijk);
         }
-
         _neighbor(ijk, H3_GET_INDEX_DIGIT(h, r));
     }
+    if (res > 0) _ijkNormalize(ijk);
 
     return possibleOverage;
 }
