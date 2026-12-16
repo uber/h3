@@ -8,7 +8,7 @@
 #   conformance_check.sh <path-to-mkConformance> [group-or-file]...
 #
 # Without groups, every group present in tests/inputfiles except digests is
-# regenerated; digests takes minutes and is checked on a schedule instead.
+# regenerated; digests is written by conformance_digests.sh instead.
 set -eu
 
 generator=$1
