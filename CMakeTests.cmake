@@ -199,6 +199,14 @@ add_h3_test_with_arg(testConformanceManifest
                      src/apps/testapps/testConformanceManifest.c
                      ${CMAKE_CURRENT_SOURCE_DIR}/tests/inputfiles/manifest.json
                      File)
+# The manifest's hashes are checked with CMake's own SHA-256.
+add_test(
+    NAME testConformanceManifestHashes
+    COMMAND
+        ${CMAKE_COMMAND}
+        -DMANIFEST=${CMAKE_CURRENT_SOURCE_DIR}/tests/inputfiles/manifest.json -P
+        ${CMAKE_CURRENT_SOURCE_DIR}/cmake/CheckConformanceHashes.cmake)
+set_tests_properties(testConformanceManifestHashes PROPERTIES LABELS File)
 
 file(GLOB conformance_files tests/inputfiles/inspection/*.jsonl)
 foreach(file ${conformance_files})
@@ -285,7 +293,6 @@ add_h3_test(testH3IteratorsInternal src/apps/testapps/testH3IteratorsInternal.c)
 add_h3_test(testMathExtensionsInternal
             src/apps/testapps/testMathExtensionsInternal.c)
 add_h3_test(testDescribeH3Error src/apps/testapps/testDescribeH3Error.c)
-add_h3_test(testSha256 src/apps/testapps/testSha256.c)
 add_h3_test(testGosperIter src/apps/testapps/testGosperIter.c)
 add_h3_test(testGeoLoopArea src/apps/testapps/testGeoLoopArea.c)
 

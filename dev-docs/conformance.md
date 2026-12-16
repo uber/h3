@@ -445,10 +445,33 @@ mkConformance -o tests/inputfiles [-s <seed>] [-g <group-or-file>]...
 ```
 
 The group directories must already exist. `-g` restricts the run to one
-group (`inspection`) or one file (`floats/cells.jsonl`) and may be repeated;
-the manifest then lists only the selected files. Without `-g` every file is
-written, which takes about ten minutes because of the digests group. The
-manifest's `h3Version` comes from the library's version macros, so
+group (`inspection`) or one file (`floats/cells.jsonl`) and may be repeated.
+
+The manifest is written in a second step from the hashes of the record
+files it is to list, in the format `sha256sum` and `cmake -E sha256sum`
+print:
+
+```
+cd tests/inputfiles
+cmake -E sha256sum */*.jsonl | mkConformance -o . --manifest
+```
+
+For the digests, the generator writes the text of one stream to stdout and
+the hash is taken from the pipe, so the text is never stored:
+
+```
+mkConformance --digest-text <stream> <res> [<first-base-cell> <last-base-cell>] | sha256sum
+mkConformance [-s <seed>] --pattern-text <count> | sha256sum
+```
+
+`scripts/conformance_digests.sh <path-to-mkConformance> <out-dir>` runs
+these for every stream and resolution and writes the `digests` files;
+`scripts/conformance_digests.ps1` is its PowerShell counterpart, which
+hashes with `Get-FileHash` and writes the same bytes. The same commands
+without the hash dump a stream, optionally for a range of base cells, to
+`diff` against another implementation's.
+
+The manifest's `h3Version` comes from the library's version macros, so
 regenerating after a release bump is required and the manifest check says
 so. Expect a diff only when the library's behaviour changed; a diff in a
 discrete file is a behaviour change to explain in the pull request, and a
@@ -462,6 +485,11 @@ file the generator no longer writes; the gcc CI jobs run it on Linux
 x86-64 and arm64, in Debug and Release, on every change. `floats` files
 are excluded from the byte comparison on purpose, since the runners
 already judge them under tolerance.
+
+The `testConformanceManifest` test checks the manifest's version, tolerances
+and line counts, and `testConformanceManifestHashes`
+(`cmake/CheckConformanceHashes.cmake`) checks each listed SHA-256 with
+CMake's own implementation, on every platform the tests run on.
 
 ## Consumers
 

@@ -17,22 +17,31 @@
  * @brief Generates the H3 conformance suite under tests/inputfiles.
  *
  *  usage: `mkConformance -o <out-dir> [-s <seed>] [-g <group>]...`
+ *         `mkConformance -o <out-dir> [-s <seed>] --manifest`
+ *         `mkConformance --digest-text <stream> <res> [<first> <last>]`
+ *         `mkConformance [-s <seed>] --pattern-text <count>`
  *
- *  Writes `<out-dir>/manifest.json` and one newline-delimited JSON record file
- *  per group under `<out-dir>`; the group directories must already exist.
+ *  The first form writes one newline-delimited JSON record file per group
+ *  under `<out-dir>`; the group directories must already exist.
  *  Every expected value is the library's own answer. The format and the
  *  sampling procedure, including the pseudo-random source and the order of
  *  draws, are specified in dev-docs/conformance.md; two generators that
  *  follow it produce byte-identical files from the same seed.
  *
  *  `-g` restricts the run to one group (`inspection`) or one file
- *  (`floats/cells.jsonl`) and may be repeated; the manifest then lists only
- *  the selected files. Without `-g` every file is written, which takes
- *  about ten minutes because of the digests group.
+ *  (`floats/cells.jsonl`) and may be repeated.
  *
- *  The program depends only on the public H3 API, the C standard library and
- *  applib's SHA-256, so the files it writes can be reproduced from any build
- *  of the library.
+ *  `--manifest` writes `<out-dir>/manifest.json` for the record files named
+ *  on stdin, one `<sha256>  <path>` line each as `sha256sum` or
+ *  `cmake -E sha256sum` print them from `<out-dir>`. `--digest-text` and
+ *  `--pattern-text` write the text of one digest stream to stdout, to be
+ *  piped into `sha256sum`: one stream at one resolution, optionally limited
+ *  to a range of base cells, or the first `<count>` validity patterns.
+ *  scripts/conformance_digests.sh assembles the digests group from them.
+ *
+ *  The program depends only on the public H3 API and the C standard
+ *  library, so the files it writes can be reproduced from any build of the
+ *  library.
  */
 
 #include <inttypes.h>
@@ -42,8 +51,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
+
 #include "h3api.h"
-#include "sha256.h"
 
 #define FORMAT_VERSION "h3-conformance/1"
 #define GENERATOR_NAME "src/apps/testapps/mkConformance.c"
@@ -81,13 +94,11 @@
 #define REGIONS_MAX_RES 13
 #define REGIONS_PENTAGON_STEP 4
 #define REGIONS_CELLS_PER_RES 3
-#define DIGESTS_MAX_RES 6
-#define DIGESTS_SLICE_MAX_RES 7
+#define DIGESTS_MAX_RES 7
 #define POLYGONS_MAX_RES 2
 #define POLYGONS_FILL_STEP 2
 #define NUM_CONTAINMENT_MODES 4
 #define PATTERN_KINDS 8
-#define PATTERN_TIERS 3
 #define FLOATS_INTERIOR 0.5
 #define FLOATS_DRAWS_PER_CELL 2
 #define FLOATS_ANTIPODE_MARGIN 1e-3
@@ -822,7 +833,7 @@ static char *joinPath(const char *dir, const char *name) {
     return path;
 }
 
-/* describeFile reads a written record file back to count lines and hash it. */
+/* describeFile reads a written record file back to count its lines. */
 static void describeFile(const char *path, FileInfo *info) {
     FILE *f = fopen(path, "rb");
     if (!f) {
@@ -848,7 +859,6 @@ static void describeFile(const char *path, FileInfo *info) {
     for (long i = 0; i < size; i++) {
         info->records += data[i] == '\n';
     }
-    sha256Hex(data, (size_t)size, info->sha256);
     free(data);
 }
 
@@ -1286,8 +1296,6 @@ static void writeRegionsSubject(FILE *out, H3Index h, Splitmix64 *rng) {
 
 /* ---- digests group (conformance.md, "digests/") ---- */
 
-static FILE *createFile(const char *path);
-
 /* Line is one text line of a digest stream, built field by field. */
 typedef struct {
     char *buf;
@@ -1339,9 +1347,9 @@ static void lineError(Line *line, H3Error err) {
     lineAppend(line, H3_ERROR_NAMES[err]);
 }
 
-/* lineIndexSet appends the distinct non-zero entries in ascending order,
- * sorting and compacting the array in place, and returns how many. */
-static int64_t lineIndexSet(Line *line, H3Index *indexes, int64_t count) {
+/* indexSet sorts and compacts the array in place to its distinct non-zero
+ * entries in ascending order, and returns how many. */
+static int64_t indexSet(H3Index *indexes, int64_t count) {
     int64_t kept = 0;
     for (int64_t i = 0; i < count; i++) {
         if (indexes[i]) {
@@ -1355,6 +1363,13 @@ static int64_t lineIndexSet(Line *line, H3Index *indexes, int64_t count) {
             indexes[unique++] = indexes[i];
         }
     }
+    return unique;
+}
+
+/* lineIndexSet appends the array as indexSet leaves it and returns how many
+ * entries that is. */
+static int64_t lineIndexSet(Line *line, H3Index *indexes, int64_t count) {
+    int64_t unique = indexSet(indexes, count);
     for (int64_t i = 0; i < unique; i++) {
         lineIndex(line, indexes[i]);
     }
@@ -1385,10 +1400,6 @@ static const char *const STREAM_KEYS[NUM_STREAMS] = {
     "rings", "roundTrip",  "vertexes",
 };
 
-/* The pattern counts at which digests/patterns.jsonl records a digest. */
-static const int64_t PATTERN_COUNTS[PATTERN_TIERS] = {100000, 1000000,
-                                                      10000000};
-
 /* hasPolygons reports whether the polygons stream exists at a resolution. */
 static bool hasPolygons(int res) { return res <= POLYGONS_MAX_RES; }
 
@@ -1408,368 +1419,203 @@ static void lineFill(Line *line, const GeoPolygon *polygon, int res,
     free(cells);
 }
 
-/* absorb terminates the line and feeds it to one stream's digest. */
-static void absorb(Sha256 *streams, int stream, Line *line) {
-    lineAppend(line, "\n");
-    sha256Update(&streams[stream], (const uint8_t *)line->buf, line->len);
-}
-
-/* digestCell appends one cell's line to every stream. */
-static void digestCell(Sha256 *streams, Line *line, H3Index h, int res) {
-    lineStart(line, h);
-    absorb(streams, S_CELLS, line);
-
+/* digestCell writes one cell's line of one stream to stdout. */
+static void digestCell(Line *line, H3Index h, int res, int stream) {
     H3Index parent0;
     must(H3_EXPORT(cellToParent)(h, 0, &parent0));
 
     lineStart(line, h);
-    for (int parentRes = res - 1; parentRes >= 0; parentRes--) {
-        H3Index parent;
-        must(H3_EXPORT(cellToParent)(h, parentRes, &parent));
-        lineIndex(line, parent);
-    }
-    absorb(streams, S_PARENTS, line);
-
-    lineStart(line, h);
-    {
-        H3Index center;
-        must(H3_EXPORT(cellToCenterChild)(h, res + 1, &center));
-        lineIndex(line, center);
-        int64_t size;
-        must(H3_EXPORT(cellToChildrenSize)(h, res + 1, &size));
-        lineInt(line, size);
-        int64_t pos;
-        must(H3_EXPORT(cellToChildPos)(h, 0, &pos));
-        lineInt(line, pos);
-        H3Index back;
-        must(H3_EXPORT(childPosToCell)(pos, parent0, res, &back));
-        lineIndex(line, back);
-    }
-    absorb(streams, S_CHILDREN, line);
-
-    lineStart(line, h);
-    {
-        lineInt(line, H3_EXPORT(getBaseCellNumber)(h));
-        lineInt(line, H3_EXPORT(isPentagon)(h));
-        lineInt(line, H3_EXPORT(isResClassIII)(h));
-        int faceCount;
-        must(H3_EXPORT(maxFaceCount)(h, &faceCount));
-        int faces[NUM_ICOSA_FACES];
-        for (int i = 0; i < NUM_ICOSA_FACES; i++) {
-            faces[i] = -1;
-        }
-        must(H3_EXPORT(getIcosahedronFaces)(h, faces));
-        qsort(faces, (size_t)faceCount, sizeof faces[0], compareInts);
-        for (int i = 0; i < faceCount; i++) {
-            if (faces[i] >= 0) {
-                lineInt(line, faces[i]);
+    switch (stream) {
+        case S_CELLS:
+            break;
+        case S_PARENTS:
+            for (int parentRes = res - 1; parentRes >= 0; parentRes--) {
+                H3Index parent;
+                must(H3_EXPORT(cellToParent)(h, parentRes, &parent));
+                lineIndex(line, parent);
             }
-        }
-    }
-    absorb(streams, S_INSPECTION, line);
-
-    H3Index disk3[1 + 3 * MAX_DISK_K * (MAX_DISK_K + 1)] = {0};
-    int64_t disk3Count = 0;
-    lineStart(line, h);
-    for (int k = 1; k <= MAX_DISK_K; k++) {
-        H3Index disk[1 + 3 * MAX_DISK_K * (MAX_DISK_K + 1)] = {0};
-        must(H3_EXPORT(gridDisk)(h, k, disk));
-        if (k > 1) {
+            break;
+        case S_CHILDREN: {
+            H3Index center;
+            must(H3_EXPORT(cellToCenterChild)(h, res + 1, &center));
+            lineIndex(line, center);
+            int64_t size;
+            must(H3_EXPORT(cellToChildrenSize)(h, res + 1, &size));
+            lineInt(line, size);
+            int64_t pos;
+            must(H3_EXPORT(cellToChildPos)(h, 0, &pos));
+            lineInt(line, pos);
+            H3Index back;
+            must(H3_EXPORT(childPosToCell)(pos, parent0, res, &back));
+            lineIndex(line, back);
+        } break;
+        case S_INSPECTION: {
+            lineInt(line, H3_EXPORT(getBaseCellNumber)(h));
+            lineInt(line, H3_EXPORT(isPentagon)(h));
+            lineInt(line, H3_EXPORT(isResClassIII)(h));
+            int faceCount;
+            must(H3_EXPORT(maxFaceCount)(h, &faceCount));
+            int faces[NUM_ICOSA_FACES];
+            for (int i = 0; i < NUM_ICOSA_FACES; i++) {
+                faces[i] = -1;
+            }
+            must(H3_EXPORT(getIcosahedronFaces)(h, faces));
+            qsort(faces, (size_t)faceCount, sizeof faces[0], compareInts);
+            for (int i = 0; i < faceCount; i++) {
+                if (faces[i] >= 0) {
+                    lineInt(line, faces[i]);
+                }
+            }
+        } break;
+        case S_DISKS:
+            for (int k = 1; k <= MAX_DISK_K; k++) {
+                H3Index disk[1 + 3 * MAX_DISK_K * (MAX_DISK_K + 1)] = {0};
+                must(H3_EXPORT(gridDisk)(h, k, disk));
+                if (k > 1) {
+                    lineAppend(line, " |");
+                }
+                lineIndexSet(line, disk, diskSize(k));
+            }
+            break;
+        case S_RINGS:
+            for (int k = 1; k <= MAX_DISK_K; k++) {
+                H3Index ring[1 + 3 * MAX_DISK_K * (MAX_DISK_K + 1)] = {0};
+                must(H3_EXPORT(gridRing)(h, k, ring));
+                if (k > 1) {
+                    lineAppend(line, " |");
+                }
+                lineIndexSet(line, ring, diskSize(k));
+            }
+            break;
+        case S_DISTANCES: {
+            H3Index disk3[1 + 3 * MAX_DISK_K * (MAX_DISK_K + 1)] = {0};
+            must(H3_EXPORT(gridDisk)(h, MAX_DISK_K, disk3));
+            int64_t disk3Count = indexSet(disk3, diskSize(MAX_DISK_K));
+            for (int64_t i = 0; i < disk3Count; i++) {
+                int64_t distance;
+                H3Error err = H3_EXPORT(gridDistance)(h, disk3[i], &distance);
+                if (err) {
+                    lineError(line, err);
+                } else {
+                    lineInt(line, distance);
+                }
+            }
+        } break;
+        case S_EDGES: {
+            H3Index edges[NUM_HEX_EDGES] = {0};
+            must(H3_EXPORT(originToDirectedEdges)(h, edges));
+            int64_t edgeCount = indexSet(edges, NUM_HEX_EDGES);
+            for (int64_t i = 0; i < edgeCount; i++) {
+                H3Index destination;
+                must(H3_EXPORT(getDirectedEdgeDestination)(edges[i],
+                                                           &destination));
+                lineIndex(line, edges[i]);
+                lineIndex(line, destination);
+            }
             lineAppend(line, " |");
-        }
-        int64_t kept = lineIndexSet(line, disk, diskSize(k));
-        if (k == MAX_DISK_K) {
-            memcpy(disk3, disk, sizeof disk3);
-            disk3Count = kept;
-        }
-    }
-    absorb(streams, S_DISKS, line);
-
-    lineStart(line, h);
-    for (int k = 1; k <= MAX_DISK_K; k++) {
-        H3Index ring[1 + 3 * MAX_DISK_K * (MAX_DISK_K + 1)] = {0};
-        must(H3_EXPORT(gridRing)(h, k, ring));
-        if (k > 1) {
-            lineAppend(line, " |");
-        }
-        lineIndexSet(line, ring, diskSize(k));
-    }
-    absorb(streams, S_RINGS, line);
-
-    lineStart(line, h);
-    for (int64_t i = 0; i < disk3Count; i++) {
-        int64_t distance;
-        H3Error err = H3_EXPORT(gridDistance)(h, disk3[i], &distance);
-        if (err) {
-            lineError(line, err);
-        } else {
-            lineInt(line, distance);
-        }
-    }
-    absorb(streams, S_DISTANCES, line);
-
-    lineStart(line, h);
-    {
-        H3Index edges[NUM_HEX_EDGES] = {0};
-        must(H3_EXPORT(originToDirectedEdges)(h, edges));
-        int64_t edgeCount = lineIndexSet(line, edges, NUM_HEX_EDGES);
-        line->len = 0; /* rebuild: edges interleaved with destinations */
-        lineStart(line, h);
-        for (int64_t i = 0; i < edgeCount; i++) {
-            H3Index destination;
-            must(H3_EXPORT(getDirectedEdgeDestination)(edges[i], &destination));
-            lineIndex(line, edges[i]);
-            lineIndex(line, destination);
-        }
-        lineAppend(line, " |");
-        H3Index disk1[7] = {0};
-        must(H3_EXPORT(gridDisk)(h, 1, disk1));
-        Line scratch = {0};
-        int64_t diskCount = lineIndexSet(&scratch, disk1, 7);
-        free(scratch.buf);
-        for (int64_t i = 0; i < diskCount; i++) {
-            int neighbor;
-            H3Error err = H3_EXPORT(areNeighborCells)(h, disk1[i], &neighbor);
+            H3Index disk1[7] = {0};
+            must(H3_EXPORT(gridDisk)(h, 1, disk1));
+            Line scratch = {0};
+            int64_t diskCount = lineIndexSet(&scratch, disk1, 7);
+            free(scratch.buf);
+            for (int64_t i = 0; i < diskCount; i++) {
+                int neighbor;
+                H3Error err =
+                    H3_EXPORT(areNeighborCells)(h, disk1[i], &neighbor);
+                if (err) {
+                    lineError(line, err);
+                } else {
+                    lineInt(line, neighbor);
+                }
+            }
+        } break;
+        case S_VERTEXES: {
+            H3Index vertexes[NUM_VERTEX_NUMBERS] = {0};
+            must(H3_EXPORT(cellToVertexes)(h, vertexes));
+            lineIndexSet(line, vertexes, NUM_VERTEX_NUMBERS);
+        } break;
+        case S_LOCAL_IJ: {
+            H3Index origin = parent0;
+            if (res > 0) {
+                must(H3_EXPORT(cellToCenterChild)(parent0, res, &origin));
+            }
+            CoordIJ ij;
+            H3Error err = H3_EXPORT(cellToLocalIj)(origin, h, 0, &ij);
             if (err) {
                 lineError(line, err);
             } else {
-                lineInt(line, neighbor);
+                lineInt(line, ij.i);
+                lineInt(line, ij.j);
             }
-        }
-    }
-    absorb(streams, S_EDGES, line);
-
-    lineStart(line, h);
-    {
-        H3Index vertexes[NUM_VERTEX_NUMBERS] = {0};
-        must(H3_EXPORT(cellToVertexes)(h, vertexes));
-        lineIndexSet(line, vertexes, NUM_VERTEX_NUMBERS);
-    }
-    absorb(streams, S_VERTEXES, line);
-
-    lineStart(line, h);
-    {
-        H3Index origin = parent0;
-        if (res > 0) {
-            must(H3_EXPORT(cellToCenterChild)(parent0, res, &origin));
-        }
-        CoordIJ ij;
-        H3Error err = H3_EXPORT(cellToLocalIj)(origin, h, 0, &ij);
-        if (err) {
-            lineError(line, err);
-        } else {
-            lineInt(line, ij.i);
-            lineInt(line, ij.j);
-        }
-    }
-    absorb(streams, S_LOCAL_IJ, line);
-
-    lineStart(line, h);
-    {
-        int64_t size;
-        must(H3_EXPORT(cellToChildrenSize)(h, res + 1, &size));
-        H3Index *children = calloc((size_t)size, sizeof *children);
-        H3Index *compacted = calloc((size_t)size, sizeof *compacted);
-        if (!children || !compacted) {
-            fail("out of memory");
-        }
-        must(H3_EXPORT(cellToChildren)(h, res + 1, children));
-        qsort(children, (size_t)size, sizeof *children, compareIndexes);
-        must(H3_EXPORT(compactCells)(children, compacted, size - 1));
-        lineIndexSet(line, compacted, size - 1);
-        free(children);
-        free(compacted);
-    }
-    absorb(streams, S_COMPACT, line);
-
-    lineStart(line, h);
-    {
-        LatLng center;
-        must(H3_EXPORT(cellToLatLng)(h, &center));
-        H3Index back;
-        must(H3_EXPORT(latLngToCell)(&center, res, &back));
-        lineIndex(line, back);
-    }
-    absorb(streams, S_ROUND_TRIP, line);
-
-    if (hasPolygons(res)) {
-        lineStart(line, h);
-        const double factors[] = {REGIONS_SHRINK, REGIONS_EXPAND};
-        for (int f = 0; f < 2; f++) {
-            CellBoundary loop;
-            scaledBoundary(h, factors[f], &loop);
-            GeoPolygon polygon = {{loop.numVerts, loop.verts}, 0, NULL};
-            for (uint32_t flags = 0; flags < NUM_CONTAINMENT_MODES; flags++) {
-                if (f || flags) {
-                    lineAppend(line, " |");
+        } break;
+        case S_COMPACT: {
+            int64_t size;
+            must(H3_EXPORT(cellToChildrenSize)(h, res + 1, &size));
+            H3Index *children = calloc((size_t)size, sizeof *children);
+            H3Index *compacted = calloc((size_t)size, sizeof *compacted);
+            if (!children || !compacted) {
+                fail("out of memory");
+            }
+            must(H3_EXPORT(cellToChildren)(h, res + 1, children));
+            qsort(children, (size_t)size, sizeof *children, compareIndexes);
+            must(H3_EXPORT(compactCells)(children, compacted, size - 1));
+            lineIndexSet(line, compacted, size - 1);
+            free(children);
+            free(compacted);
+        } break;
+        case S_ROUND_TRIP: {
+            LatLng center;
+            must(H3_EXPORT(cellToLatLng)(h, &center));
+            H3Index back;
+            must(H3_EXPORT(latLngToCell)(&center, res, &back));
+            lineIndex(line, back);
+        } break;
+        case S_POLYGONS: {
+            const double factors[] = {REGIONS_SHRINK, REGIONS_EXPAND};
+            for (int f = 0; f < 2; f++) {
+                CellBoundary loop;
+                scaledBoundary(h, factors[f], &loop);
+                GeoPolygon polygon = {{loop.numVerts, loop.verts}, 0, NULL};
+                for (uint32_t flags = 0; flags < NUM_CONTAINMENT_MODES;
+                     flags++) {
+                    if (f || flags) {
+                        lineAppend(line, " |");
+                    }
+                    lineFill(line, &polygon, res + POLYGONS_FILL_STEP, flags);
                 }
-                lineFill(line, &polygon, res + POLYGONS_FILL_STEP, flags);
             }
-        }
-        absorb(streams, S_POLYGONS, line);
+
+        } break;
+        default:
+            fail("unknown stream");
+    }
+    lineAppend(line, "\n");
+    if (fwrite(line->buf, 1, line->len, stdout) != line->len) {
+        fail("write");
     }
 }
 
-/* finalizeStreams writes each stream's hex digest. */
-static void finalizeStreams(Sha256 *streams, char hex[NUM_STREAMS][65]) {
-    for (int i = 0; i < NUM_STREAMS; i++) {
-        sha256Final(&streams[i], hex[i]);
-    }
-}
-
-/* printDigests prints the "digests" object from hex digests and closes the
- * row. */
-static void printDigests(FILE *out, char hex[NUM_STREAMS][65], int res) {
-    fputs(",\"digests\":{", out);
-    for (int i = 0; i < NUM_STREAMS; i++) {
-        if (i == S_POLYGONS && !hasPolygons(res)) {
-            continue;
-        }
-        fprintf(out, "%s\"%s\":\"%s\"", i ? "," : "", STREAM_KEYS[i], hex[i]);
-    }
-    fputs("}}\n", out);
-}
-
-/* digestBaseCell runs every stream over the cells of res descending from
- * baseCell, in ascending order, and returns their count. */
-static int64_t digestBaseCell(int res, int baseCell, Line *line,
-                              char hex[NUM_STREAMS][65]) {
-    H3Index base = buildIndex(CELL_MODE, 0, baseCell, NULL);
-    int64_t count;
-    must(H3_EXPORT(cellToChildrenSize)(base, res, &count));
-    H3Index *cells = calloc((size_t)count, sizeof *cells);
-    if (!cells) {
-        fail("out of memory");
-    }
-    must(H3_EXPORT(cellToChildren)(base, res, cells));
-    qsort(cells, (size_t)count, sizeof *cells, compareIndexes);
-
-    Sha256 streams[NUM_STREAMS];
-    for (int i = 0; i < NUM_STREAMS; i++) {
-        sha256Init(&streams[i]);
-    }
-    for (int64_t i = 0; i < count; i++) {
-        digestCell(streams, line, cells[i], res);
-    }
-    free(cells);
-    finalizeStreams(streams, hex);
-    return count;
-}
-
-/* printBaseCellRow prints one digests/baseCells.jsonl line. */
-static void printBaseCellRow(FILE *out, int res, int baseCell, int64_t count,
-                             char hex[NUM_STREAMS][65]) {
-    fprintf(out, "{\"res\":%d,\"baseCell\":%d,\"count\":%" PRId64, res,
-            baseCell, count);
-    printDigests(out, hex, res);
-}
-
-/* ResolutionDigest accumulates one digests/resolutions.jsonl line: per
- * stream, the SHA-256 over the 122 per-base-cell hex digests of that stream
- * in base-cell order (conformance.md, "digests"). */
-typedef struct {
-    Sha256 streams[NUM_STREAMS];
-    int64_t count;
-    int next;
-} ResolutionDigest;
-
-static void resolutionInit(ResolutionDigest *digest) {
-    for (int i = 0; i < NUM_STREAMS; i++) {
-        sha256Init(&digest->streams[i]);
-    }
-    digest->count = 0;
-    digest->next = 0;
-}
-
-/* resolutionAdd absorbs one base cell's digests, which must arrive in
- * base-cell order. */
-static void resolutionAdd(ResolutionDigest *digest, int res, int baseCell,
-                          int64_t count, char hex[NUM_STREAMS][65]) {
-    if (baseCell != digest->next) {
-        fail("base-cell rows out of order");
-    }
-    digest->next++;
-    digest->count += count;
-    for (int i = 0; i < NUM_STREAMS; i++) {
-        if (i == S_POLYGONS && !hasPolygons(res)) {
-            continue;
-        }
-        sha256Update(&digest->streams[i], (const uint8_t *)hex[i], 64);
-    }
-}
-
-/* printResolutionRow prints the accumulated line once every base cell has
- * been added. */
-static void printResolutionRow(FILE *out, int res, ResolutionDigest *digest) {
-    if (digest->next != NUM_BASE_CELLS) {
-        fail("resolution row needs all 122 base cells");
-    }
-    char hex[NUM_STREAMS][65];
-    finalizeStreams(digest->streams, hex);
-    fprintf(out, "{\"res\":%d,\"count\":%" PRId64, res, digest->count);
-    printDigests(out, hex, res);
-}
-
-/* writeDigestSlice prints the base-cell rows of one resolution for base
- * cells first..last to stdout, so that a resolution can be produced by
- * several processes and the rows concatenated in base-cell order. */
-static void writeDigestSlice(int res, int first, int last) {
+/* writeDigestText writes one stream to stdout: a line per cell of res
+ * descending from base cells first..last, base cells and then cells in
+ * ascending order. */
+static void writeDigestText(int stream, int res, int first, int last) {
     Line line = {0};
     for (int baseCell = first; baseCell <= last; baseCell++) {
-        char hex[NUM_STREAMS][65];
-        int64_t count = digestBaseCell(res, baseCell, &line, hex);
-        printBaseCellRow(stdout, res, baseCell, count, hex);
+        H3Index base = buildIndex(CELL_MODE, 0, baseCell, NULL);
+        int64_t count;
+        must(H3_EXPORT(cellToChildrenSize)(base, res, &count));
+        H3Index *cells = calloc((size_t)count, sizeof *cells);
+        if (!cells) {
+            fail("out of memory");
+        }
+        must(H3_EXPORT(cellToChildren)(base, res, cells));
+        qsort(cells, (size_t)count, sizeof *cells, compareIndexes);
+        for (int64_t i = 0; i < count; i++) {
+            digestCell(&line, cells[i], res, stream);
+        }
+        free(cells);
     }
     free(line.buf);
-}
-
-/* parseBaseCellRow reads the fields of one digests/baseCells.jsonl line as
- * this program writes them. */
-static bool parseBaseCellRow(const char *row, int *res, int *baseCell,
-                             int64_t *count, char hex[NUM_STREAMS][65]) {
-    if (sscanf(row, "{\"res\":%d,\"baseCell\":%d,\"count\":%" SCNd64, res,
-               baseCell, count) != 3) {
-        return false;
-    }
-    for (int i = 0; i < NUM_STREAMS; i++) {
-        char key[32];
-        snprintf(key, sizeof key, "\"%s\":\"", STREAM_KEYS[i]);
-        const char *value = strstr(row, key);
-        if (!value) {
-            if (i == S_POLYGONS && !hasPolygons(*res)) {
-                hex[i][0] = '\0';
-                continue;
-            }
-            return false;
-        }
-        value += strlen(key);
-        if (strlen(value) < 64) {
-            return false;
-        }
-        memcpy(hex[i], value, 64);
-        hex[i][64] = '\0';
-    }
-    return true;
-}
-
-/* writeResolutionRow reads base-cell rows from stdin and prints the
- * resolution row they combine to. */
-static void writeResolutionRow(int res) {
-    ResolutionDigest digest;
-    resolutionInit(&digest);
-    char row[8192];
-    while (fgets(row, sizeof row, stdin)) {
-        int rowRes, baseCell;
-        int64_t count;
-        char hex[NUM_STREAMS][65];
-        if (!parseBaseCellRow(row, &rowRes, &baseCell, &count, hex)) {
-            fail("malformed base-cell row");
-        }
-        if (rowRes == res) {
-            resolutionAdd(&digest, res, baseCell, count, hex);
-        }
-    }
-    printResolutionRow(stdout, res, &digest);
 }
 
 /* drawPattern draws one 64-bit word for the validity stream (conformance.md,
@@ -1808,19 +1654,12 @@ static uint64_t drawPattern(Splitmix64 *rng) {
     }
 }
 
-/* writePatternsFile writes digests/patterns.jsonl: one validity digest per
- * tier, each over the first PATTERN_COUNTS[tier] patterns of one stream. */
-static void writePatternsFile(const char *outDir, uint64_t seed,
-                              FileInfo *info) {
-    char *path = joinPath(outDir, info->name);
-    FILE *out = createFile(path);
+/* writePatternText writes the validity stream to stdout: one line for each
+ * of the first count patterns (conformance.md, "digests/patterns.jsonl"). */
+static void writePatternText(uint64_t seed, int64_t count) {
     Splitmix64 rng = {seed};
-    Sha256 digest;
-    sha256Init(&digest);
     Line line = {0};
-    int tier = 0;
-
-    for (int64_t n = 1; n <= PATTERN_COUNTS[PATTERN_TIERS - 1]; n++) {
+    for (int64_t n = 1; n <= count; n++) {
         uint64_t word = drawPattern(&rng);
         char buf[32];
         snprintf(buf, sizeof buf, "%" PRIx64, word);
@@ -1831,58 +1670,11 @@ static void writePatternsFile(const char *outDir, uint64_t seed,
         lineInt(&line, H3_EXPORT(isValidDirectedEdge)(word));
         lineInt(&line, H3_EXPORT(isValidVertex)(word));
         lineAppend(&line, "\n");
-        sha256Update(&digest, (const uint8_t *)line.buf, line.len);
-
-        if (n == PATTERN_COUNTS[tier]) {
-            Sha256 snapshot = digest;
-            char hex[65];
-            sha256Final(&snapshot, hex);
-            fprintf(out,
-                    "{\"count\":%" PRId64
-                    ",\"digests\":{\"validity\":\"%s\"}}\n",
-                    n, hex);
-            tier++;
+        if (fwrite(line.buf, 1, line.len, stdout) != line.len) {
+            fail("write");
         }
     }
-
     free(line.buf);
-    if (fclose(out)) {
-        fail("write");
-    }
-    describeFile(path, info);
-    free(path);
-}
-
-/* writeDigestsFiles writes, for every resolution 0..DIGESTS_MAX_RES, one
- * line of per-resolution digests and 122 lines of per-base-cell digests. */
-static void writeDigestsFiles(const char *outDir, FileInfo *resInfo,
-                              FileInfo *baseInfo) {
-    char *resPath = joinPath(outDir, resInfo->name);
-    char *basePath = joinPath(outDir, baseInfo->name);
-    FILE *resOut = createFile(resPath);
-    FILE *baseOut = createFile(basePath);
-    Line line = {0};
-
-    for (int res = 0; res <= DIGESTS_MAX_RES; res++) {
-        ResolutionDigest resolution;
-        resolutionInit(&resolution);
-        for (int baseCell = 0; baseCell < NUM_BASE_CELLS; baseCell++) {
-            char hex[NUM_STREAMS][65];
-            int64_t count = digestBaseCell(res, baseCell, &line, hex);
-            printBaseCellRow(baseOut, res, baseCell, count, hex);
-            resolutionAdd(&resolution, res, baseCell, count, hex);
-        }
-        printResolutionRow(resOut, res, &resolution);
-    }
-
-    free(line.buf);
-    if (fclose(resOut) || fclose(baseOut)) {
-        fail("write");
-    }
-    describeFile(resPath, resInfo);
-    describeFile(basePath, baseInfo);
-    free(resPath);
-    free(basePath);
 }
 
 /* ---- floats group (conformance.md, "floats/") ---- */
@@ -2615,12 +2407,15 @@ static const char *const SUITE_FILES[] = {
     "regions/polygons.jsonl",    "floats/cells.jsonl",
     "floats/edges.jsonl",        "floats/vertexes.jsonl",
     "floats/distances.jsonl",    "floats/resolutions.jsonl",
-    "digests/resolutions.jsonl", "digests/baseCells.jsonl",
-    "digests/patterns.jsonl",    "inspection/curated.jsonl",
-    "hierarchy/curated.jsonl",   "traversal/curated.jsonl",
-    "localij/curated.jsonl",     "sets/curated.jsonl",
-    "regions/curated.jsonl",
+    "digests/resolutions.jsonl", "digests/patterns.jsonl",
+    "inspection/curated.jsonl",  "hierarchy/curated.jsonl",
+    "traversal/curated.jsonl",   "localij/curated.jsonl",
+    "sets/curated.jsonl",        "regions/curated.jsonl",
 };
+
+/* The digests files are assembled by scripts/conformance_digests.sh from
+ * the text this program streams to stdout. */
+#define NUM_DIGESTS_FILES 2
 
 /* validateSelection fails on a -g name that matches neither a file nor a
  * directory of SUITE_FILES under the rules selected() applies, so that a
@@ -2643,35 +2438,87 @@ static void validateSelection(void) {
     }
 }
 
-/* writeManifestFromDisk describes every suite file as it is on disk and
- * writes the manifest, so that files produced by several runs (digests.sh)
- * are covered. */
-static void writeManifestFromDisk(const char *outDir, const char *version,
-                                  uint64_t seed) {
+/* writeManifestFromHashes writes the manifest for the record files named on
+ * stdin, which carries one `<sha256>  <path relative to outDir>` line per
+ * file as `sha256sum` and `cmake -E sha256sum` print them. The files are
+ * listed in suite order whatever order they arrive in. */
+static void writeManifestFromHashes(const char *outDir, const char *version,
+                                    uint64_t seed) {
     FileInfo files[COUNT(SUITE_FILES)];
+    bool hashed[COUNT(SUITE_FILES)] = {false};
+    for (size_t i = 0; i < COUNT(SUITE_FILES); i++) {
+        files[i] = (FileInfo){SUITE_FILES[i], 0, ""};
+    }
+
+    char row[1024];
+    while (fgets(row, sizeof row, stdin)) {
+        row[strcspn(row, "\r\n")] = '\0';
+        size_t hexLen = strspn(row, "0123456789abcdef");
+        if (hexLen != 64 || (row[64] != ' ' && row[64] != '\t')) {
+            fail("malformed hash line; expected sha256sum output");
+        }
+        /* The name follows the separator and sha256sum's binary marker. */
+        char *name = row + 64 + strspn(row + 64, " \t");
+        if (*name == '*') {
+            name++;
+        }
+        for (char *c = name; *c; c++) {
+            if (*c == '\\') {
+                *c = '/';
+            }
+        }
+        if (!strncmp(name, "./", 2)) {
+            name += 2;
+        }
+        size_t i = 0;
+        while (i < COUNT(SUITE_FILES) && strcmp(name, SUITE_FILES[i]) != 0) {
+            i++;
+        }
+        if (i == COUNT(SUITE_FILES)) {
+            fprintf(stderr, "mkConformance: %s is not a suite file\n", name);
+            exit(1);
+        }
+        memcpy(files[i].sha256, row, 64);
+        files[i].sha256[64] = '\0';
+        hashed[i] = true;
+    }
+
     size_t numFiles = 0;
     for (size_t i = 0; i < COUNT(SUITE_FILES); i++) {
-        if (!selected(SUITE_FILES[i])) {
+        if (!hashed[i]) {
             continue;
         }
-        files[numFiles] = (FileInfo){SUITE_FILES[i], 0, ""};
         char *path = joinPath(outDir, SUITE_FILES[i]);
-        describeFile(path, &files[numFiles]);
+        describeFile(path, &files[i]);
         free(path);
-        numFiles++;
+        files[numFiles++] = files[i];
+    }
+    if (!numFiles) {
+        fail("no hash lines on stdin");
     }
     writeManifest(outDir, version, seed, files, numFiles);
 }
 
-enum { MODE_SUITE, MODE_SLICE, MODE_ROW, MODE_MANIFEST };
+/* streamByKey returns the stream a digests key names, or -1. */
+static int streamByKey(const char *key) {
+    for (int i = 0; i < NUM_STREAMS; i++) {
+        if (!strcmp(key, STREAM_KEYS[i])) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+enum { MODE_SUITE, MODE_DIGEST_TEXT, MODE_PATTERN_TEXT, MODE_MANIFEST };
 
 static void usage(const char *program) {
     fprintf(stderr,
-            "usage: %s -o <out-dir> [-s <seed>] [-g <group-or-file>]... "
-            "[--manifest]\n"
-            "       %s --digests <res> <first-base-cell> <last-base-cell>\n"
-            "       %s --resolution-row <res> < base-cell-rows\n",
-            program, program, program);
+            "usage: %s -o <out-dir> [-s <seed>] [-g <group-or-file>]...\n"
+            "       %s -o <out-dir> [-s <seed>] --manifest < sha256sum-output\n"
+            "       %s --digest-text <stream> <res> "
+            "[<first-base-cell> <last-base-cell>]\n"
+            "       %s [-s <seed>] --pattern-text <count>\n",
+            program, program, program, program);
     exit(1);
 }
 
@@ -2680,7 +2527,8 @@ int main(int argc, char *argv[]) {
     char version[32];
     uint64_t seed = DEFAULT_SEED;
     int mode = MODE_SUITE;
-    int res = 0, first = 0, last = 0;
+    int stream = 0, res = 0, first = 0, last = NUM_BASE_CELLS - 1;
+    int64_t patterns = 0;
 
     snprintf(version, sizeof version, "%d.%d.%d", H3_VERSION_MAJOR,
              H3_VERSION_MINOR, H3_VERSION_PATCH);
@@ -2694,37 +2542,53 @@ int main(int argc, char *argv[]) {
             selectGroup(argv[++i]);
         } else if (!strcmp(argv[i], "--manifest")) {
             mode = MODE_MANIFEST;
-        } else if (!strcmp(argv[i], "--digests") && i + 3 < argc) {
-            mode = MODE_SLICE;
+        } else if (!strcmp(argv[i], "--digest-text") && i + 2 < argc) {
+            mode = MODE_DIGEST_TEXT;
+            stream = streamByKey(argv[++i]);
             res = atoi(argv[++i]);
-            first = atoi(argv[++i]);
-            last = atoi(argv[++i]);
-        } else if (!strcmp(argv[i], "--resolution-row") && i + 1 < argc) {
-            mode = MODE_ROW;
-            res = atoi(argv[++i]);
+            if (i + 2 < argc && argv[i + 1][0] != '-') {
+                first = atoi(argv[++i]);
+                last = atoi(argv[++i]);
+            }
+        } else if (!strcmp(argv[i], "--pattern-text") && i + 1 < argc) {
+            mode = MODE_PATTERN_TEXT;
+            patterns = strtoll(argv[++i], NULL, 10);
         } else {
             usage(argv[0]);
         }
     }
-    if (res < 0 || res > DIGESTS_SLICE_MAX_RES || first < 0 || last < first ||
-        last >= NUM_BASE_CELLS) {
+    if (stream < 0 || res < 0 || res > DIGESTS_MAX_RES || first < 0 ||
+        last < first || last >= NUM_BASE_CELLS || patterns < 0 ||
+        (stream == S_POLYGONS && !hasPolygons(res))) {
         usage(argv[0]);
     }
     validateSelection();
-    if (mode == MODE_SLICE) {
-        writeDigestSlice(res, first, last);
-        return 0;
-    }
-    if (mode == MODE_ROW) {
-        writeResolutionRow(res);
+    if (mode == MODE_DIGEST_TEXT || mode == MODE_PATTERN_TEXT) {
+#ifdef _WIN32
+        /* The text is hashed byte for byte; keep its line endings as \n. */
+        _setmode(_fileno(stdout), _O_BINARY);
+#endif
+        if (mode == MODE_DIGEST_TEXT) {
+            writeDigestText(stream, res, first, last);
+        } else {
+            writePatternText(seed, patterns);
+        }
+        if (fflush(stdout) || ferror(stdout)) {
+            fail("write");
+        }
         return 0;
     }
     if (!outDir) {
         usage(argv[0]);
     }
     if (mode == MODE_MANIFEST) {
-        writeManifestFromDisk(outDir, version, seed);
+        writeManifestFromHashes(outDir, version, seed);
         return 0;
+    }
+    for (int i = 0; i < numSelected; i++) {
+        if (!strncmp(selectedNames[i], "digests", 7)) {
+            fail("digests files are written by scripts/conformance_digests.sh");
+        }
     }
 
     IndexGroup groups[] = {
@@ -2753,7 +2617,7 @@ int main(int argc, char *argv[]) {
          writeDistanceSubject},
     };
     size_t numGroups = sizeof groups / sizeof groups[0];
-    FileInfo files[sizeof groups / sizeof groups[0] + 4 + NUM_CURATED_FILES];
+    FileInfo files[sizeof groups / sizeof groups[0] + 1 + NUM_CURATED_FILES];
     for (size_t i = 0; i < numGroups; i++) {
         if (selected(groups[i].info.name)) {
             writeIndexGroup(outDir, seed, &groups[i]);
@@ -2764,20 +2628,10 @@ int main(int argc, char *argv[]) {
     if (selected(files[numGroups].name)) {
         writeFloatResolutionsFile(outDir, &files[numGroups]);
     }
-    files[numGroups + 1] = (FileInfo){"digests/resolutions.jsonl", 0, ""};
-    files[numGroups + 2] = (FileInfo){"digests/baseCells.jsonl", 0, ""};
-    if (selected(files[numGroups + 1].name) ||
-        selected(files[numGroups + 2].name)) {
-        writeDigestsFiles(outDir, &files[numGroups + 1], &files[numGroups + 2]);
-    }
-    files[numGroups + 3] = (FileInfo){"digests/patterns.jsonl", 0, ""};
-    if (selected(files[numGroups + 3].name)) {
-        writePatternsFile(outDir, seed, &files[numGroups + 3]);
-    }
-    writeCuratedFiles(outDir, seed, &files[numGroups + 4]);
-    if (numGroups + 4 + NUM_CURATED_FILES != COUNT(SUITE_FILES)) {
+    writeCuratedFiles(outDir, seed, &files[numGroups + 1]);
+    if (numGroups + 1 + NUM_CURATED_FILES + NUM_DIGESTS_FILES !=
+        COUNT(SUITE_FILES)) {
         fail("SUITE_FILES is out of step with the writers");
     }
-    writeManifestFromDisk(outDir, version, seed);
     return 0;
 }
