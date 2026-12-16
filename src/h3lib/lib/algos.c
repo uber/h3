@@ -398,6 +398,13 @@ H3Error H3_EXPORT(maxGridRingSize)(int k, int64_t *out) {
  * @return 0 if successful; nonzero otherwise.
  */
 H3Error H3_EXPORT(gridRing)(H3Index origin, int k, H3Index *out) {
+    // Validate k and size the wipe below in int64_t before touching out: with
+    // a negative k, 6 * k became a size_t of about 1.8e19 in the memset.
+    int64_t ringSize;
+    H3Error sizeError = H3_EXPORT(maxGridRingSize)(k, &ringSize);
+    if (sizeError) {
+        return sizeError;
+    }
     // Optimistically try the faster gridDiskUnsafe algorithm first
     const H3Error failed = H3_EXPORT(gridRingUnsafe)(origin, k, out);
     if (!failed) {
@@ -405,7 +412,7 @@ H3Error H3_EXPORT(gridRing)(H3Index origin, int k, H3Index *out) {
     }
     // Fast algo failed, fall back to slower, correct algo
     // and also wipe out array because contents untrustworthy
-    memset(out, 0, 6 * k * sizeof(H3Index));
+    memset(out, 0, ringSize * sizeof(H3Index));
     return _gridRingInternal(origin, k, out);
 }
 
@@ -452,7 +459,7 @@ H3Error _gridRingInternal(H3Index origin, int k, H3Index *out) {
         return err;
     }
 
-    int current_idx = 0;
+    int64_t current_idx = 0;
     for (int64_t i = 0; i < maxIdx; ++i) {
         if (disk_out[i] != 0 && disk_distances[i] == k) {
             out[current_idx++] = disk_out[i];
@@ -705,7 +712,7 @@ H3Error H3_EXPORT(gridDiskDistancesUnsafe)(H3Index origin, int k, H3Index *out,
     }
 
     // k must be >= 0, so origin is always needed
-    int idx = 0;
+    int64_t idx = 0;
     out[idx] = origin;
     if (distances) {
         distances[idx] = 0;
@@ -827,7 +834,7 @@ H3Error H3_EXPORT(gridRingUnsafe)(H3Index origin, int k, H3Index *out) {
         out[0] = origin;
         return E_SUCCESS;
     }
-    int idx = 0;
+    int64_t idx = 0;
     // Number of 60 degree ccw rotations to perform on the direction (based on
     // which faces have been crossed.)
     int rotations = 0;
@@ -921,7 +928,10 @@ H3Error H3_EXPORT(maxPolygonToCellsSize)(const GeoPolygon *geoPolygon, int res,
     // failing
     int64_t totalVerts = geoloop.numVerts;
     for (int i = 0; i < geoPolygon->numHoles; i++) {
-        if (ADD_INT64S_OVERFLOWS(totalVerts, geoPolygon->holes[i].numVerts)) {
+        // Unreachable: at most INT_MAX + 1 loops of at most INT_MAX vertices
+        // each cannot overflow an int64_t
+        if (NEVER(ADD_INT64S_OVERFLOWS(totalVerts,
+                                       geoPolygon->holes[i].numVerts))) {
             return E_MEMORY_ALLOC;
         }
         totalVerts += geoPolygon->holes[i].numVerts;
@@ -931,7 +941,9 @@ H3Error H3_EXPORT(maxPolygonToCellsSize)(const GeoPolygon *geoPolygon, int res,
     // resolution, the line tracing needs an extra buffer than the estimator
     // function provides (but beefing that up to cover causes most situations to
     // overallocate memory)
-    if (ADD_INT64S_OVERFLOWS(numHexagons, POLYGON_TO_CELLS_BUFFER)) {
+    // Unreachable: the bbox estimate is bounded by the area of the sphere, and
+    // totalVerts is bounded as above, so neither is near INT64_MAX
+    if (NEVER(ADD_INT64S_OVERFLOWS(numHexagons, POLYGON_TO_CELLS_BUFFER))) {
         return E_MEMORY_ALLOC;
     }
     numHexagons += POLYGON_TO_CELLS_BUFFER;
@@ -1147,7 +1159,6 @@ H3Error H3_EXPORT(polygonToCells)(const GeoPolygon *geoPolygon, int res,
                     // If this branch is reached, we have exceeded the maximum
                     // number of hexagons possible and need to clean up the
                     // allocated memory.
-                    // TODO: Reachable via fuzzer
                     if (loopCount > numHexagons) {
                         H3_MEMORY(free)(search);
                         H3_MEMORY(free)(found);

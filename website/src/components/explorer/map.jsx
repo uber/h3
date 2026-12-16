@@ -7,17 +7,22 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Map } from "react-map-gl";
+import { Map } from "react-map-gl/mapbox";
 import DeckGL from "@deck.gl/react";
 import { H3HexagonLayer } from "@deck.gl/geo-layers";
 import { WebMercatorViewport, FlyToInterpolator, MapView } from "@deck.gl/core";
-import { cellToBoundary, directedEdgeToBoundary } from "h3-js";
+import { cellToBoundary, directedEdgeToBoundary, vertexToLatLng } from "h3-js";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import { MOBILE_CUTOFF_WINDOW_WIDTH } from "../common";
 import { useHex } from "./useHex";
-import { GeoJsonLayer, PathLayer } from "deck.gl";
+import { GeoJsonLayer, PathLayer, ScatterplotLayer } from "deck.gl";
 import { PathStyleExtension } from "@deck.gl/extensions";
 import { useColorMode } from "@docusaurus/theme-common";
+
+// Mapbox does not zoom in any further than this, so letting deck.gl go past it
+// would put the cells out of sync with the base map.
+const MAX_ZOOM = 22;
+const MIN_ZOOM = 0;
 
 const INITIAL_VIEW_STATE = {
   longitude: -74.012,
@@ -25,8 +30,8 @@ const INITIAL_VIEW_STATE = {
   zoom: 2.5,
   pitch: 0,
   bearing: 0,
-  maxZoom: 22,
-  minZoom: 0,
+  maxZoom: MAX_ZOOM,
+  minZoom: MIN_ZOOM,
 };
 
 const LIGHT_MAP_STYLE = "mapbox://styles/mapbox/light-v11";
@@ -35,8 +40,9 @@ const DARK_MAP_STYLE = "mapbox://styles/mapbox/dark-v11";
 /**
  *
  * @param {Object} opts
- * @param {string[]} opts.userInput
+ * @param {string[]} [opts.userInput]
  * @param {string[]} [opts.userEdges]
+ * @param {string[]} [opts.userVertexes]
  * @param {object | null} opts.inputGeoJson
  * @param {boolean} opts.userValidInput
  * @param {Object} [opts.initialViewState]
@@ -49,6 +55,7 @@ export function ExplorerMap(opts) {
   const {
     userInput = [],
     userEdges = [],
+    userVertexes = [],
     inputGeoJson = null,
     userValidInput = false,
     initialViewState = INITIAL_VIEW_STATE,
@@ -88,17 +95,23 @@ export function ExplorerMap(opts) {
       const boundaries = [
         ...userInput.map((hex) => cellToBoundary(hex, true)),
         ...userEdges.map((edge) => directedEdgeToBoundary(edge, true)),
+        ...userVertexes.map((vertex) => {
+          const latLng = vertexToLatLng(vertex);
+          return [[latLng[1], latLng[0]]];
+        }),
       ];
       for (const coords of boundaries) {
         for (const coord of coords) {
           if (coord[0] < minX) {
             minX = coord[0];
-          } else if (coord[0] > maxX) {
+          }
+          if (coord[0] > maxX) {
             maxX = coord[0];
           }
           if (coord[1] < minY) {
             minY = coord[1];
-          } else if (coord[1] > maxY) {
+          }
+          if (coord[1] > maxY) {
             maxY = coord[1];
           }
         }
@@ -117,19 +130,26 @@ export function ExplorerMap(opts) {
             [minX, minY],
             [maxX, maxY],
           ],
-          { padding: 96 },
+          {
+            maxZoom: MAX_ZOOM,
+            // fitBounds throws if the padding leaves no room for the bounds,
+            // which would crash the page when the map is small.
+            padding: Math.min(96, Math.min(width, height) / 4),
+          },
         );
 
         setCurrentInitialViewState({
           latitude,
           longitude,
           zoom,
+          maxZoom: MAX_ZOOM,
+          minZoom: MIN_ZOOM,
           transitionInterpolator: new FlyToInterpolator(),
           transitionDuration: 1600,
         });
       }
     }
-  }, [userInput, userEdges, userValidInput, deckLoaded]);
+  }, [userInput, userEdges, userVertexes, userValidInput, deckLoaded]);
 
   const addSelectedHexes = useCallback(
     (hex) => {
@@ -213,6 +233,27 @@ export function ExplorerMap(opts) {
       ]
     : [];
 
+  const inputVertexLayers = userVertexes.length
+    ? [
+        new ScatterplotLayer({
+          id: "uservertex",
+          data: userVertexes.map((hex) => ({ hex })),
+          getPosition: (v) => {
+            const latLng = vertexToLatLng(v.hex);
+            return [latLng[1], latLng[0]];
+          },
+          filled: true,
+          stroked: false,
+          getFillColor: colorMode === "dark" ? [255, 255, 255] : [0, 0, 0],
+          getRadius: 3,
+          radiusMinPixels: 2,
+          radiusUnits: "pixels",
+          radiusScale: 1,
+          pickable: true,
+        }),
+      ]
+    : [];
+
   const layers = userValidInput
     ? [
         new H3HexagonLayer({
@@ -232,6 +273,7 @@ export function ExplorerMap(opts) {
           getFillColor:
             colorMode === "dark" ? [255, 255, 255, 30] : [0, 0, 0, 30],
         }),
+        ...inputVertexLayers,
         ...inputEdgeLayers,
         ...inputPreviewLayers,
         ...inputGeoJsonLayers,
@@ -294,11 +336,22 @@ export function ExplorerMap(opts) {
       onViewStateChange={({ viewState }) => {
         hexHandleResize(viewState);
       }}
+      onResize={({ width, height }) => {
+        if (deckRef.current?.deck) {
+          hexHandleResize({
+            ...deckRef.current?.deck.viewState,
+            width,
+            height,
+          });
+        }
+      }}
       views={new MapView({ repeat: true })}
       getTooltip={getTooltip}
       getCursor={getCursor}
       onClick={onClick}
-      onLoad={() => setDeckLoaded(true)}
+      onLoad={() => {
+        setDeckLoaded(true);
+      }}
       controller={{
         dragPan: windowWidth && windowWidth >= MOBILE_CUTOFF_WINDOW_WIDTH,
         dragRotate: false,

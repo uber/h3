@@ -60,7 +60,7 @@ H3Error H3_EXPORT(areNeighborCells)(H3Index origin, H3Index destination,
     // of origin and destination parents and then a lookup table of the children
     // is a super-cheap way to possibly determine they are neighbors.
     int parentRes = H3_GET_RESOLUTION(origin) - 1;
-    if (parentRes > 0) {
+    if (parentRes >= 0) {
         // TODO: Return error codes here
         H3Index originParent;
         H3_EXPORT(cellToParent)(origin, parentRes, &originParent);
@@ -71,13 +71,10 @@ H3Error H3_EXPORT(areNeighborCells)(H3Index origin, H3Index destination,
                 H3_GET_INDEX_DIGIT(origin, parentRes + 1);
             Direction destinationResDigit =
                 H3_GET_INDEX_DIGIT(destination, parentRes + 1);
-            if (originResDigit == CENTER_DIGIT ||
-                destinationResDigit == CENTER_DIGIT) {
-                *out = 1;
-                return E_SUCCESS;
-            }
-            if (originResDigit >= INVALID_DIGIT) {
-                // Prevent indexing off the end of the array below
+            if (originResDigit >= INVALID_DIGIT ||
+                destinationResDigit >= INVALID_DIGIT) {
+                // These are invalid cells. For the origin, this also prevents
+                // indexing off the end of the arrays below.
                 return E_CELL_INVALID;
             }
             if ((originResDigit == K_AXES_DIGIT ||
@@ -89,6 +86,11 @@ H3Error H3_EXPORT(areNeighborCells)(H3Index origin, H3Index destination,
                 // optimized check below, but they will be accepted by the
                 // gridDisk check below that.
                 return E_CELL_INVALID;
+            }
+            if (originResDigit == CENTER_DIGIT ||
+                destinationResDigit == CENTER_DIGIT) {
+                *out = 1;
+                return E_SUCCESS;
             }
             // These sets are the relevant neighbors in the clockwise
             // and counter-clockwise

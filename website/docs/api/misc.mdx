@@ -14,6 +14,8 @@ These functions include descriptions of the H3 grid system.
 
 Converts degrees to radians.
 
+**Complexity:** time `O(1)`, memory `O(1)`.
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -105,6 +107,8 @@ $ h3 degsToRads -d 180
 ## radsToDegs
 
 Converts radians to degrees.
+
+**Complexity:** time `O(1)`, memory `O(1)`.
 
 <Tabs
   groupId="language"
@@ -199,6 +203,8 @@ $ h3 radsToDegs -r 1
 Average hexagon area in square kilometers at the given resolution.
 Excludes pentagons.
 
+**Complexity:** time `O(1)`, memory `O(1)`.
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -285,6 +291,8 @@ $ h3 getHexagonAreaAvgKm2 -r 1
 
 Average hexagon area in square meters at the given resolution.
 Excludes pentagons.
+
+**Complexity:** time `O(1)`, memory `O(1)`.
 
 <Tabs
   groupId="language"
@@ -373,6 +381,8 @@ $ h3 getHexagonAreaAvgM2 -r 5
 
 Exact area of specific cell in square radians.
 
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -460,6 +470,8 @@ $ h3 cellAreaRads2 -c 85283473fffffff
 
 Exact area of specific cell in square kilometers.
 
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -546,6 +558,8 @@ $ h3 cellAreaKm2 -c 85283473fffffff
 ## cellAreaM2
 
 Exact area of specific cell in square meters.
+
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
 
 <Tabs
   groupId="language"
@@ -635,6 +649,8 @@ $ h3 cellAreaM2 -c 85283473fffffff
 Average hexagon edge length in kilometers at the given resolution.
 Excludes pentagons.
 
+**Complexity:** time `O(1)`, memory `O(1)`.
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -723,6 +739,8 @@ $ h3 getHexagonEdgeLengthAvgKm -r 5
 Average hexagon edge length in meters at the given resolution.
 Excludes pentagons.
 
+**Complexity:** time `O(1)`, memory `O(1)`.
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -809,6 +827,8 @@ $ h3 getHexagonEdgeLengthAvgM -r 5
 ## edgeLengthKm
 
 Exact edge length of specific unidirectional edge in kilometers.
+
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
 
 <Tabs
   groupId="language"
@@ -898,6 +918,8 @@ $ h3 edgeLengthKm -c 115283473fffffff
 
 Exact edge length of specific unidirectional edge in meters.
 
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -986,6 +1008,8 @@ $ h3 edgeLengthM -c 115283473fffffff
 
 Exact edge length of specific unidirectional edge in radians.
 
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -1073,6 +1097,8 @@ $ h3 edgeLengthRads -c 115283473fffffff
 ## getNumCells
 
 Number of unique H3 indexes at the given resolution.
+
+**Complexity:** time `O(1)`, memory `O(1)`.
 
 <Tabs
   groupId="language"
@@ -1163,6 +1189,8 @@ Provide all the resolution `0` H3 cells.
 These are the coarsest cells that can be represented in the H3 system and are
 the parents/ancestors of all other cells in the H3 grid system.
 The returned cells correspond to the 122 base cells.
+
+**Complexity:** time `O(1)`, memory `O(1)`.
 
 <Tabs
   groupId="language"
@@ -1255,6 +1283,8 @@ $ h3 getRes0Cells
 
 Number of resolution `0` H3 indexes, which is defined as 122.
 
+**Complexity:** time `O(1)`, memory `O(1)`.
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -1336,6 +1366,8 @@ This function exists for memory management and is not exposed.
 
 All the pentagon H3 cells at the specified resolution.
 There are 12 pentagons at each resolution.
+
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
 
 <Tabs
   groupId="language"
@@ -1433,6 +1465,8 @@ $ h3 getPentagons -r 5
 Number of pentagon H3 cells per resolution.
 This is always 12, but provided as a convenience.
 
+**Complexity:** time `O(1)`, memory `O(1)`.
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -1520,6 +1554,8 @@ $ h3 pentagonCount
 
 Gives the "great circle" or "haversine" distance between pairs of
 LatLng points (lat/lng pairs) in kilometers.
+
+**Complexity:** time `O(1)`, memory `O(1)`.
 
 <Tabs
   groupId="language"
@@ -1609,6 +1645,8 @@ $ h3 greatCircleDistanceKm -c "[[-10, 0], [10, 0]]"
 
 Gives the "great circle" or "haversine" distance between pairs of
 LatLng points (lat/lng pairs) in meters.
+
+**Complexity:** time `O(1)`, memory `O(1)`.
 
 <Tabs
   groupId="language"
@@ -1700,6 +1738,8 @@ $ h3 greatCircleDistanceM -c "[[-10, 0], [10, 0]]"
 Gives the "great circle" or "haversine" distance between pairs of
 LatLng points (lat/lng pairs) in radians.
 
+**Complexity:** time `O(1)`, memory `O(1)`.
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -1788,6 +1828,8 @@ $ h3 greatCircleDistanceRads -c "[[-10, 0], [10, 0]]"
 ## describeH3Error
 
 Provides a human-readable description of an H3Error error code.
+
+**Complexity:** time `O(1)`, memory `O(1)`.
 
 <Tabs
   groupId="language"

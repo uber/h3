@@ -16,6 +16,8 @@ Returns the index for the specified cell vertex.
 Valid vertex numbers are between 0 and 5 (inclusive)
 for hexagonal cells, and 0 and 4 (inclusive) for pentagonal cells.
 
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -107,6 +109,8 @@ $ h3 cellToVertex -v 2 -c 85283473fffffff
 ## cellToVertexes
 
 Returns the indexes for all vertexes of the given cell.
+
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
 
 <Tabs
   groupId="language"
@@ -202,6 +206,8 @@ $ h3 cellToVertexes -c 85283473fffffff
 
 Returns the latitude and longitude coordinates of the given vertex.
 
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
+
 <Tabs
   groupId="language"
   defaultValue="c"
@@ -220,6 +226,8 @@ Returns the latitude and longitude coordinates of the given vertex.
 ```c
 H3Error vertexToLatLng(H3Index vertex, LatLng *point);
 ```
+
+The latitude and longitude written to `point` are in radians.
 
 Returns 0 (`E_SUCCESS`) on success.
 
@@ -291,6 +299,8 @@ $ h3 vertexToLatLng -c 255283463fffffff
 ## isValidVertex
 
 Determines if the given H3 index represents a valid H3 vertex.
+
+**Complexity:** time `O(r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant).
 
 <Tabs
   groupId="language"
@@ -373,6 +383,96 @@ H3 4.1.0
 ```bash
 $ h3 isValidVertex -c 255283463fffffff
 true
+```
+
+</TabItem>
+</Tabs>
+
+## edgeToVertexes
+
+Returns the start and end vertexes of a directed edge, as H3 indexes.
+
+<Tabs
+  groupId="language"
+  defaultValue="c"
+  values={[
+    {label: 'C', value: 'c'},
+    {label: 'Java', value: 'java'},
+    {label: 'JavaScript (Live)', value: 'javascript'},
+    {label: 'Python', value: 'python'},
+    {label: 'Go', value: 'go'},
+    {label: 'DuckDB', value: 'duckdb'},
+    {label: 'Shell', value: 'shell'},
+  ]
+}>
+<TabItem value="c">
+
+```c
+H3Error edgeToVertexes(H3Index edge, H3Index *v1, H3Index *v2);
+```
+
+Returns 0 (`E_SUCCESS`) on success.
+
+</TabItem>
+<TabItem value="java">
+
+```java
+List<Long> edgeToVertexes(long edge);
+List<String> edgeToVertexes(String edge);
+```
+
+</TabItem>
+<TabItem value="javascript">
+
+```js
+h3.edgeToVertexes(edge)
+```
+
+```js live
+function example() {
+  const e = '115283473fffffff';
+  return h3.edgeToVertexes(e);
+}
+```
+
+</TabItem>
+<TabItem value="python">
+
+```py
+h3.edge_to_vertexes(edge)
+```
+
+</TabItem>
+<TabItem value="go">
+
+```go
+edge.Vertexes()
+```
+
+</TabItem>
+<TabItem value="duckdb">
+
+```sql
+h3_edge_to_vertexes(edge)
+```
+
+</TabItem>
+<TabItem value="shell">
+
+```bash
+$ h3 edgeToVertexes --help
+h3: Returns the start, end pair of vertexes from the directed edge
+H3 4.6.0
+
+        edgeToVertexes  Returns the start, end pair of vertexes from the directed edge
+        -c, --cell <index>      Required. H3 Cell
+        -h, --help      Show this help message.
+        -f, --format <FMT>      'json' for ["CELL", ...], 'newline' for CELL\n... (Default: json)
+```
+
+```bash
+$ h3 edgeToVertexes -c 115283473fffffff
+["255283463fffffff", "22528340ffffffff"]
 ```
 
 </TabItem>
