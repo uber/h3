@@ -942,6 +942,10 @@ H3Index _h3Rotate60cw(H3Index h) {
  * @param res The cell resolution.
  * @return The encoded H3Index (or H3_NULL on failure).
  */
+// floor((2n+7)/14) == lround(n/7.0) for all ints n (no ties exist)
+#define H3_FLOORDIV14(x) ((x) >= 0 ? (x) / 14 : -((-(x) + 13) / 14))
+#define H3_RND7(n) H3_FLOORDIV14(2 * (n) + 7)
+
 H3Index _faceIjkToH3(const FaceIJK *fijk, int res) {
     // initialize the index
     H3Index h = H3_INIT;
@@ -970,24 +974,30 @@ H3Index _faceIjkToH3(const FaceIJK *fijk, int res) {
     // digits
     CoordIJK *ijk = &fijkBC.coord;
     for (int r = res - 1; r >= 0; r--) {
-        CoordIJK lastIJK = *ijk;
-        CoordIJK lastCenter;
+        // integer rounding: round(n/7) == floor((2n+7)/14); n/7 is never a tie
+        int li = ijk->i, lj = ijk->j, lk = ijk->k;
+        int a = li - lk, b = lj - lk;
+        CoordIJK c;
         if (isResolutionClassIII(r + 1)) {
-            // rotate ccw
-            _upAp7(ijk);
-            lastCenter = *ijk;
-            _downAp7(&lastCenter);
+            ijk->i = H3_RND7(3 * a - b);
+            ijk->j = H3_RND7(a + 2 * b);
+            ijk->k = 0;
+            _ijkNormalize(ijk);
+            c.i = 3 * ijk->i + ijk->j;
+            c.j = 3 * ijk->j + ijk->k;
+            c.k = ijk->i + 3 * ijk->k;
         } else {
-            // rotate cw
-            _upAp7r(ijk);
-            lastCenter = *ijk;
-            _downAp7r(&lastCenter);
+            ijk->i = H3_RND7(2 * a + b);
+            ijk->j = H3_RND7(3 * b - a);
+            ijk->k = 0;
+            _ijkNormalize(ijk);
+            c.i = 3 * ijk->i + ijk->k;
+            c.j = ijk->i + 3 * ijk->j;
+            c.k = ijk->j + 3 * ijk->k;
         }
-
-        CoordIJK diff;
-        _ijkSub(&lastIJK, &lastCenter, &diff);
+        _ijkNormalize(&c);
+        CoordIJK diff = {li - c.i, lj - c.j, lk - c.k};
         _ijkNormalize(&diff);
-
         H3_SET_INDEX_DIGIT(h, r + 1, _unitIjkToDigit(&diff));
     }
 
@@ -1098,17 +1108,53 @@ int _h3ToFaceIjkWithInitializedFijk(H3Index h, FaceIJK *fijk) {
          (fijk->coord.i == 0 && fijk->coord.j == 0 && fijk->coord.k == 0)))
         possibleOverage = 0;
 
-    for (int r = 1; r <= res; r++) {
-        if (isResolutionClassIII(r)) {
-            // Class III == rotate ccw
-            _downAp7(ijk);
-        } else {
-            // Class II == rotate cw
-            _downAp7r(ijk);
-        }
-
-        _neighbor(ijk, H3_GET_INDEX_DIGIT(h, r));
+    static const int dI[8] = {0, 0, 0, 0, 1, 1, 1, 0};
+    static const int dJ[8] = {0, 0, 1, 1, 0, 0, 1, 0};
+    static const int dK[8] = {0, 1, 0, 1, 0, 1, 0, 0};
+    // Each resolution step is v -> M v + d, where M is the ccw (class III) or
+    // cw (class II) aperture 7 matrix and d the digit's unit vector. The two
+    // matrices commute and ccw * cw = 7 * identity modulo (1,1,1), so after n
+    // further steps the digit's weight is 7^(n/2) (n even) or 7^((n-1)/2) times
+    // one matrix (n odd). That matrix is that of resolution r + 1, which has
+    // the parity of res, so it is the same for every odd n. Accumulate the two
+    // groups separately, apply the matrix once, and normalize once.
+    int pw = 1;  // 7^(floor(n / 2))
+    int ea[3] = {0, 0, 0}, oa[3] = {0, 0, 0};
+    for (int r = res; r >= 1; r--) {
+        int d = H3_GET_INDEX_DIGIT(h, r);
+        int n = res - r;
+        int *acc = (n & 1) ? oa : ea;
+        acc[0] += pw * dI[d];
+        acc[1] += pw * dJ[d];
+        acc[2] += pw * dK[d];
+        if (n & 1) pw *= 7;
     }
+    // pw is now 7^(floor(res / 2)); start coordinates follow the same rule
+    int v0[3] = {ijk->i, ijk->j, ijk->k};
+    int tot[3] = {ea[0] + pw * 0, ea[1], ea[2]};
+    int odd[3] = {oa[0], oa[1], oa[2]};
+    if (res & 1) {
+        for (int c = 0; c < 3; c++) odd[c] += pw * v0[c];
+    } else {
+        for (int c = 0; c < 3; c++) tot[c] += pw * v0[c];
+    }
+    if (res & 1) {
+        // ccw matrix (class III)
+        tot[0] += 3 * odd[0] + odd[1];
+        tot[1] += 3 * odd[1] + odd[2];
+        tot[2] += odd[0] + 3 * odd[2];
+    } else {
+        // cw matrix (class II)
+        tot[0] += 3 * odd[0] + odd[2];
+        tot[1] += odd[0] + 3 * odd[1];
+        tot[2] += odd[1] + 3 * odd[2];
+    }
+    int m = tot[0] < tot[1] ? tot[0] : tot[1];
+    if (tot[2] < m) m = tot[2];
+    int i = tot[0] - m, j = tot[1] - m, k = tot[2] - m;
+    ijk->i = i;
+    ijk->j = j;
+    ijk->k = k;
 
     return possibleOverage;
 }
