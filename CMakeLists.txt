@@ -266,6 +266,7 @@ set(OTHER_SOURCE_FILES
     src/apps/testapps/mkRandGeo.c
     src/apps/testapps/testH3Api.c
     src/apps/testapps/testIndexDigits.c
+    src/apps/testapps/testFaceIjkToH3Paired.c
     src/apps/testapps/testConstructCell.c
     src/apps/testapps/testCellsToLinkedMultiPolygon.c
     src/apps/testapps/testCellsToMultiPoly.c
