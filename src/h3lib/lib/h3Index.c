@@ -1087,6 +1087,17 @@ H3Error vec3ToCell(const Vec3d *v, int res, H3Index *out) {
  *        and normalized base cell coordinates.
  * @return Returns 1 if the possibility of overage exists, otherwise 0.
  */
+static const CoordIJK PAIR_COLS_ODD[3] = {{10, 3, 3}, {3, 10, 3}, {3, 3, 10}};
+static const CoordIJK PAIR_OFFSET_ODD[49] = {
+    {0, 0, 0}, {0, 0, 1}, {0, 1, 0}, {0, 1, 1}, {1, 0, 0}, {1, 0, 1}, {1, 1, 0},
+    {1, 0, 3}, {1, 0, 4}, {1, 1, 3}, {1, 1, 4}, {2, 0, 3}, {2, 0, 4}, {2, 1, 3},
+    {0, 3, 1}, {0, 3, 2}, {0, 4, 1}, {0, 4, 2}, {1, 3, 1}, {1, 3, 2}, {1, 4, 1},
+    {1, 3, 4}, {1, 3, 5}, {1, 4, 4}, {1, 4, 5}, {2, 3, 4}, {2, 3, 5}, {2, 4, 4},
+    {3, 1, 0}, {3, 1, 1}, {3, 2, 0}, {3, 2, 1}, {4, 1, 0}, {4, 1, 1}, {4, 2, 0},
+    {4, 1, 3}, {4, 1, 4}, {4, 2, 3}, {4, 2, 4}, {5, 1, 3}, {5, 1, 4}, {5, 2, 3},
+    {3, 4, 1}, {3, 4, 2}, {3, 5, 1}, {3, 5, 2}, {4, 4, 1}, {4, 4, 2}, {4, 5, 1},
+};
+
 int _h3ToFaceIjkWithInitializedFijk(H3Index h, FaceIJK *fijk) {
     CoordIJK *ijk = &fijk->coord;
     int res = H3_GET_RESOLUTION(h);
@@ -1098,7 +1109,33 @@ int _h3ToFaceIjkWithInitializedFijk(H3Index h, FaceIJK *fijk) {
          (fijk->coord.i == 0 && fijk->coord.j == 0 && fijk->coord.k == 0)))
         possibleOverage = 0;
 
-    for (int r = 1; r <= res; r++) {
+    // Two resolutions per step. The loop starts at an odd resolution and
+    // steps by two, so r is always odd here. The two aperture-7 rotations
+    // and the two digit offsets combine into one linear map (PAIR_COLS_ODD)
+    // plus a table of 49 offsets indexed by the pair of digits. Each stock
+    // step only shifts the representative by a multiple of (1,1,1), which
+    // both maps preserve, so one normalize at the end gives the same result.
+    // The two-step identity is from jcolot (#1347).
+    int r = 1;
+    for (; r + 1 <= res; r += 2) {
+        int d1 = H3_GET_INDEX_DIGIT(h, r);
+        int d2 = H3_GET_INDEX_DIGIT(h, r + 1);
+        if (d1 > 6 || d2 > 6) {
+            // Not a valid index: keep the per-digit steps (digits >6 are
+            // no-ops)
+            _downAp7(ijk);
+            _neighbor(ijk, d1);
+            _downAp7r(ijk);
+            _neighbor(ijk, d2);
+            continue;
+        }
+        const CoordIJK *t = &PAIR_OFFSET_ODD[7 * d1 + d2];
+        int i = ijk->i, j = ijk->j, k = ijk->k;
+        ijk->i = PAIR_COLS_ODD[0].i * i + PAIR_COLS_ODD[1].i * j + PAIR_COLS_ODD[2].i * k + t->i;
+        ijk->j = PAIR_COLS_ODD[0].j * i + PAIR_COLS_ODD[1].j * j + PAIR_COLS_ODD[2].j * k + t->j;
+        ijk->k = PAIR_COLS_ODD[0].k * i + PAIR_COLS_ODD[1].k * j + PAIR_COLS_ODD[2].k * k + t->k;
+    }
+    if (r <= res) {
         if (isResolutionClassIII(r)) {
             // Class III == rotate ccw
             _downAp7(ijk);
@@ -1106,9 +1143,9 @@ int _h3ToFaceIjkWithInitializedFijk(H3Index h, FaceIJK *fijk) {
             // Class II == rotate cw
             _downAp7r(ijk);
         }
-
         _neighbor(ijk, H3_GET_INDEX_DIGIT(h, r));
     }
+    if (res > 0) _ijkNormalize(ijk);
 
     return possibleOverage;
 }
