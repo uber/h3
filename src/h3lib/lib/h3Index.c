@@ -936,12 +936,6 @@ H3Index _h3Rotate60cw(H3Index h) {
     return h;
 }
 
-/**
- * Convert an FaceIJK address to the corresponding H3Index.
- * @param fijk The FaceIJK address.
- * @param res The cell resolution.
- * @return The encoded H3Index (or H3_NULL on failure).
- */
 // Paired digits. Two successive down-aperture-7 steps multiply the axial
 // coordinates (a, b) = (i - k, j - k) by 7 with no rotation, so every pair of
 // digits is a function of (a mod 7, b mod 7). pairTable[7 * (a mod 7) + (b mod
@@ -995,8 +989,10 @@ static void _pairNormalize(int *i, int *j, int *k) {
 }
 
 /**
- * Encode a FaceIJK address at res as an H3Index, using paired digits.
- * Same contract as the digit-by-digit encoder it replaces.
+ * Convert an FaceIJK address to the corresponding H3Index.
+ * @param fijk The FaceIJK address.
+ * @param res The cell resolution.
+ * @return The encoded H3Index (or H3_NULL on failure).
  */
 H3Index _faceIjkToH3(const FaceIJK *fijk, int res) {
     if (res == 0) {
