@@ -467,12 +467,11 @@ mkConformance [-s <seed>] --pattern-text <count> | sha256sum
 `scripts/conformance_digests.sh <path-to-mkConformance> <out-dir>` runs
 these for every stream and resolution and writes the `digests` files;
 `scripts/conformance_digests.ps1` is its PowerShell counterpart, which
-hashes with `Get-FileHash` and writes the same bytes. The
-same commands without the hash dump a stream, optionally for a range of
-base cells, to `diff` against another implementation's.
+hashes with `Get-FileHash` and writes the same bytes. The same commands
+without the hash dump a stream, optionally for a range of base cells, to
+`diff` against another implementation's.
 
-The
-manifest's `h3Version` comes from the library's version macros, so
+The manifest's `h3Version` comes from the library's version macros, so
 regenerating after a release bump is required and the manifest check says
 so. Expect a diff only when the library's behaviour changed; a diff in a
 discrete file is a behaviour change to explain in the pull request, and a
