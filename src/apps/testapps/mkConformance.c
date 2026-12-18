@@ -19,6 +19,7 @@
  *  usage: `mkConformance -o <out-dir> [-s <seed>] [-g <group>]...`
  *         `mkConformance -o <out-dir> [-s <seed>] --manifest`
  *         `mkConformance --digest-text <stream> <res> [<first> <last>]`
+ *         `mkConformance [-s <seed>] --sample-text <stream> <res> <count>`
  *         `mkConformance [-s <seed>] --pattern-text <count>`
  *
  *  The first form writes one newline-delimited JSON record file per group
@@ -37,7 +38,9 @@
  *  `--pattern-text` write the text of one digest stream to stdout, to be
  *  piped into `sha256sum`: one stream at one resolution, optionally limited
  *  to a range of base cells, or the first `<count>` validity patterns.
- *  scripts/conformance_digests.sh assembles the digests group from them.
+ *  `--sample-text` does the same for the first `<count>` sampled subjects of
+ *  a resolution too fine to enumerate. scripts/conformance_digests.sh assembles
+ *  the digests group from them.
  *
  *  The program depends only on the public H3 API and the C standard
  *  library, so the files it writes can be reproduced from any build of the
@@ -99,6 +102,9 @@
 #define POLYGONS_FILL_STEP 2
 #define NUM_CONTAINMENT_MODES 4
 #define PATTERN_KINDS 8
+#define SAMPLES_MIN_RES 9
+#define SAMPLES_PENTAGON_DISK 3
+#define SAMPLE_KINDS 8
 #define FLOATS_INTERIOR 0.5
 #define FLOATS_DRAWS_PER_CELL 2
 #define FLOATS_ANTIPODE_MARGIN 1e-3
@@ -1436,12 +1442,22 @@ static void digestCell(Line *line, H3Index h, int res, int stream) {
             }
             break;
         case S_CHILDREN: {
+            /* A cell at the finest resolution has no children: both calls
+             * fail and the line carries their errors. */
             H3Index center;
-            must(H3_EXPORT(cellToCenterChild)(h, res + 1, &center));
-            lineIndex(line, center);
+            H3Error err = H3_EXPORT(cellToCenterChild)(h, res + 1, &center);
+            if (err) {
+                lineError(line, err);
+            } else {
+                lineIndex(line, center);
+            }
             int64_t size;
-            must(H3_EXPORT(cellToChildrenSize)(h, res + 1, &size));
-            lineInt(line, size);
+            err = H3_EXPORT(cellToChildrenSize)(h, res + 1, &size);
+            if (err) {
+                lineError(line, err);
+            } else {
+                lineInt(line, size);
+            }
             int64_t pos;
             must(H3_EXPORT(cellToChildPos)(h, 0, &pos));
             lineInt(line, pos);
@@ -1550,7 +1566,11 @@ static void digestCell(Line *line, H3Index h, int res, int stream) {
         } break;
         case S_COMPACT: {
             int64_t size;
-            must(H3_EXPORT(cellToChildrenSize)(h, res + 1, &size));
+            H3Error err = H3_EXPORT(cellToChildrenSize)(h, res + 1, &size);
+            if (err) {
+                lineError(line, err);
+                break;
+            }
             H3Index *children = calloc((size_t)size, sizeof *children);
             H3Index *compacted = calloc((size_t)size, sizeof *compacted);
             if (!children || !compacted) {
@@ -1614,6 +1634,131 @@ static void writeDigestText(int stream, int res, int first, int last) {
             digestCell(&line, cells[i], res, stream);
         }
         free(cells);
+    }
+    free(line.buf);
+}
+
+/* ---- sampled subjects (conformance.md, "digests/samples.jsonl") ---- */
+
+/* crossesFaces reports whether a cell intersects more than one icosahedron
+ * face. */
+static bool crossesFaces(H3Index h) {
+    int faceCount;
+    must(H3_EXPORT(maxFaceCount)(h, &faceCount));
+    int faces[NUM_ICOSA_FACES];
+    for (int i = 0; i < NUM_ICOSA_FACES; i++) {
+        faces[i] = -1;
+    }
+    must(H3_EXPORT(getIcosahedronFaces)(h, faces));
+    int found = 0;
+    for (int i = 0; i < faceCount; i++) {
+        if (faces[i] >= 0) {
+            found++;
+        }
+    }
+    return found > 1;
+}
+
+/* sortedChildren writes a cell's children at res, the next resolution, in
+ * ascending order and returns how many there are. */
+static int sortedChildren(H3Index h, int res, H3Index children[NUM_DIGITS]) {
+    int64_t size;
+    must(H3_EXPORT(cellToChildrenSize)(h, res, &size));
+    must(H3_EXPORT(cellToChildren)(h, res, children));
+    qsort(children, (size_t)size, sizeof *children, compareIndexes);
+    return (int)size;
+}
+
+/* sortedPentagons writes the pentagons of res in ascending order. */
+static void sortedPentagons(int res, H3Index pentagons[NUM_PENTAGONS]) {
+    must(H3_EXPORT(getPentagons)(res, pentagons));
+    qsort(pentagons, NUM_PENTAGONS, sizeof *pentagons, compareIndexes);
+}
+
+/* edgeWalk descends from a base cell that crosses a face edge, at each
+ * resolution stepping to a child that crosses one too, or to any child when
+ * none does. */
+static H3Index edgeWalk(Splitmix64 *rng, int res, const H3Index *edgeBaseCells,
+                        int numEdgeBaseCells) {
+    H3Index cell = edgeBaseCells[drawN(rng, numEdgeBaseCells)];
+    for (int r = 1; r <= res; r++) {
+        H3Index children[NUM_DIGITS];
+        int numChildren = sortedChildren(cell, r, children);
+        H3Index crossing[NUM_DIGITS];
+        int numCrossing = 0;
+        for (int i = 0; i < numChildren; i++) {
+            if (crossesFaces(children[i])) {
+                crossing[numCrossing++] = children[i];
+            }
+        }
+        cell = numCrossing ? crossing[drawN(rng, numCrossing)]
+                           : children[drawN(rng, numChildren)];
+    }
+    return cell;
+}
+
+/* pentagonDescent starts at a pentagon of a coarser resolution and steps to
+ * a uniformly drawn child down to res. */
+static H3Index pentagonDescent(Splitmix64 *rng, int res) {
+    int startRes = drawN(rng, res);
+    H3Index pentagons[NUM_PENTAGONS];
+    sortedPentagons(startRes, pentagons);
+    H3Index cell = pentagons[drawN(rng, NUM_PENTAGONS)];
+    for (int r = startRes + 1; r <= res; r++) {
+        H3Index children[NUM_DIGITS];
+        int numChildren = sortedChildren(cell, r, children);
+        cell = children[drawN(rng, numChildren)];
+    }
+    return cell;
+}
+
+/* writeSampleText writes one stream to stdout: a line for each of the first
+ * count sampled subjects of res (conformance.md, "digests/samples.jsonl"). */
+static void writeSampleText(uint64_t seed, int stream, int res, int64_t count) {
+    Line line = {0};
+    int64_t written = 0;
+
+    H3Index pentagons[NUM_PENTAGONS];
+    sortedPentagons(res, pentagons);
+    for (int i = 0; i < NUM_PENTAGONS && written < count; i++) {
+        H3Index disk[1 + 3 * SAMPLES_PENTAGON_DISK *
+                             (SAMPLES_PENTAGON_DISK + 1)] = {0};
+        must(H3_EXPORT(gridDisk)(pentagons[i], SAMPLES_PENTAGON_DISK, disk));
+        IndexList cells = {0};
+        for (size_t j = 0; j < sizeof disk / sizeof disk[0]; j++) {
+            if (disk[j]) {
+                push(&cells, disk[j]);
+            }
+        }
+        sortAndDedup(&cells);
+        for (size_t j = 0; j < cells.len && written < count; j++) {
+            digestCell(&line, cells.items[j], res, stream);
+            written++;
+        }
+        free(cells.items);
+    }
+
+    H3Index edgeBaseCells[NUM_BASE_CELLS];
+    int numEdgeBaseCells = 0;
+    for (int baseCell = 0; baseCell < NUM_BASE_CELLS; baseCell++) {
+        H3Index base = buildIndex(CELL_MODE, 0, baseCell, NULL);
+        if (crossesFaces(base)) {
+            edgeBaseCells[numEdgeBaseCells++] = base;
+        }
+    }
+
+    Splitmix64 rng = {seed + (uint64_t)res};
+    for (; written < count; written++) {
+        int kind = drawN(&rng, SAMPLE_KINDS);
+        H3Index cell;
+        if (kind == 0) {
+            cell = edgeWalk(&rng, res, edgeBaseCells, numEdgeBaseCells);
+        } else if (kind == 1) {
+            cell = pentagonDescent(&rng, res);
+        } else {
+            cell = drawValidCell(&rng, res);
+        }
+        digestCell(&line, cell, res, stream);
     }
     free(line.buf);
 }
@@ -2010,7 +2155,7 @@ static void selectGroup(const char *name) {
 #define MAX_CURATED_VERTS 16
 
 /* Indexes from the reference's own tests and command-line fixtures, plus
- * hand-built traps, in the order README.md lists them. */
+ * hand-built traps, in the order conformance.md lists them. */
 static const uint64_t CURATED_INSPECTION[] = {
     UINT64_C(0x85283473fffffff),  UINT64_C(0x85283473ffff),
     UINT64_C(0x115283473fffffff), UINT64_C(0x22528340bfffffff),
@@ -2448,15 +2593,15 @@ static const char *const SUITE_FILES[] = {
     "floats/edges.jsonl",        "floats/vertexes.jsonl",
     "floats/distances.jsonl",    "floats/resolutions.jsonl",
     "digests/resolutions.jsonl", "digests/patterns.jsonl",
-    "inspection/curated.jsonl",  "hierarchy/curated.jsonl",
-    "traversal/curated.jsonl",   "localij/curated.jsonl",
-    "sets/curated.jsonl",        "regions/curated.jsonl",
-    "floats/curated.jsonl",
+    "digests/samples.jsonl",     "inspection/curated.jsonl",
+    "hierarchy/curated.jsonl",   "traversal/curated.jsonl",
+    "localij/curated.jsonl",     "sets/curated.jsonl",
+    "regions/curated.jsonl",     "floats/curated.jsonl",
 };
 
-/* The digests files are assembled by scripts/conformance_digests.sh from
+/* The digests files are assembled by digests.sh from
  * the text this program streams to stdout. */
-#define NUM_DIGESTS_FILES 2
+#define NUM_DIGESTS_FILES 3
 
 /* validateSelection fails on a -g name that matches neither a file nor a
  * directory of SUITE_FILES under the rules selected() applies, so that a
@@ -2550,7 +2695,13 @@ static int streamByKey(const char *key) {
     return -1;
 }
 
-enum { MODE_SUITE, MODE_DIGEST_TEXT, MODE_PATTERN_TEXT, MODE_MANIFEST };
+enum {
+    MODE_SUITE,
+    MODE_DIGEST_TEXT,
+    MODE_SAMPLE_TEXT,
+    MODE_PATTERN_TEXT,
+    MODE_MANIFEST
+};
 
 static void usage(const char *program) {
     fprintf(stderr,
@@ -2558,8 +2709,9 @@ static void usage(const char *program) {
             "       %s -o <out-dir> [-s <seed>] --manifest < sha256sum-output\n"
             "       %s --digest-text <stream> <res> "
             "[<first-base-cell> <last-base-cell>]\n"
+            "       %s [-s <seed>] --sample-text <stream> <res> <count>\n"
             "       %s [-s <seed>] --pattern-text <count>\n",
-            program, program, program, program);
+            program, program, program, program, program);
     exit(1);
 }
 
@@ -2569,7 +2721,7 @@ int main(int argc, char *argv[]) {
     uint64_t seed = DEFAULT_SEED;
     int mode = MODE_SUITE;
     int stream = 0, res = 0, first = 0, last = NUM_BASE_CELLS - 1;
-    int64_t patterns = 0;
+    int64_t patterns = 0, samples = 0;
 
     snprintf(version, sizeof version, "%d.%d.%d", H3_VERSION_MAJOR,
              H3_VERSION_MINOR, H3_VERSION_PATCH);
@@ -2591,6 +2743,11 @@ int main(int argc, char *argv[]) {
                 first = atoi(argv[++i]);
                 last = atoi(argv[++i]);
             }
+        } else if (!strcmp(argv[i], "--sample-text") && i + 3 < argc) {
+            mode = MODE_SAMPLE_TEXT;
+            stream = streamByKey(argv[++i]);
+            res = atoi(argv[++i]);
+            samples = strtoll(argv[++i], NULL, 10);
         } else if (!strcmp(argv[i], "--pattern-text") && i + 1 < argc) {
             mode = MODE_PATTERN_TEXT;
             patterns = strtoll(argv[++i], NULL, 10);
@@ -2598,19 +2755,24 @@ int main(int argc, char *argv[]) {
             usage(argv[0]);
         }
     }
-    if (stream < 0 || res < 0 || res > DIGESTS_MAX_RES || first < 0 ||
-        last < first || last >= NUM_BASE_CELLS || patterns < 0 ||
+    int minRes = mode == MODE_SAMPLE_TEXT ? SAMPLES_MIN_RES : 0;
+    int maxRes = mode == MODE_SAMPLE_TEXT ? MAX_RES : DIGESTS_MAX_RES;
+    if (stream < 0 || res < minRes || res > maxRes || first < 0 ||
+        last < first || last >= NUM_BASE_CELLS || patterns < 0 || samples < 0 ||
         (stream == S_POLYGONS && !hasPolygons(res))) {
         usage(argv[0]);
     }
     validateSelection();
-    if (mode == MODE_DIGEST_TEXT || mode == MODE_PATTERN_TEXT) {
+    if (mode == MODE_DIGEST_TEXT || mode == MODE_SAMPLE_TEXT ||
+        mode == MODE_PATTERN_TEXT) {
 #ifdef _WIN32
         /* The text is hashed byte for byte; keep its line endings as \n. */
         _setmode(_fileno(stdout), _O_BINARY);
 #endif
         if (mode == MODE_DIGEST_TEXT) {
             writeDigestText(stream, res, first, last);
+        } else if (mode == MODE_SAMPLE_TEXT) {
+            writeSampleText(seed, stream, res, samples);
         } else {
             writePatternText(seed, patterns);
         }

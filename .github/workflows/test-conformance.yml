@@ -1,8 +1,9 @@
 name: test-conformance
 
 # The deep run of the conformance digests check (dev-docs/conformance.md):
-# every pull request stops at resolution 5 and one million patterns, this
-# job goes to resolution 6 and ten million patterns.
+# every pull request stops at resolution 5, a hundred thousand sampled cells
+# per finer resolution and one million patterns, this job goes to resolution
+# 6, a million sampled cells and ten million patterns.
 on:
   schedule:
     - cron: "17 6 * * 1"
@@ -29,5 +30,6 @@ jobs:
         working-directory: build
         env:
           H3_CONFORMANCE_DIGESTS_MAXRES: 6
+          H3_CONFORMANCE_SAMPLES_MAXCOUNT: 1000000
           H3_CONFORMANCE_PATTERNS_MAXCOUNT: 10000000
         run: ctest --output-on-failure -R testConformanceDigests
