@@ -14,9 +14,7 @@ by any language without a schema and a failing line can be quoted as it is.
 
 ## What conformance means
 
-An implementation that passes the suite makes these promises, and only
-these. The rest of this file is the mechanism; this section is the
-contract, including what it deliberately leaves out.
+An implementation that passes the suite can be assured of the following:
 
 **Discrete outputs are identical to the reference.** Indexes, counts,
 booleans, errors, sets and sequences of indexes are compared exactly,
@@ -30,31 +28,8 @@ quantity is too small for a relative bound to be meaningful. The bound is
 what the reference meets against itself: the same C source built for
 x86-64 and arm64 differs in the last bits of most coordinate outputs, from
 fused multiply-add and libm differences, so bit identity is not something
-any implementation can promise, the reference included.
-
-**Why the bound is an angle and not a latitude and a longitude.** The
-projection produces a unit vector, and longitude is a chart on it that is
-singular at the poles: a point a given angular distance from the pole has
-a longitude defined only to that distance divided by `cos(lat)`. Two
-implementations that agree to a few ulps of arc, about 5e-14 degrees, can
-therefore differ in longitude by that times `1/cos(lat)`, which is 1,384 at
-the highest-latitude resolution 4 cell, latitude 89.96 degrees, and grows
-by about `sqrt(7)` per resolution as cells crowd toward the poles. A
-per-coordinate bound met at the equator is breached at the poles from
-about resolution 10 on, by the reference built for two architectures as
-much as by any port, while the angular distance between the same two
-points stays at a few ulps. Angular distance is the quantity the library
-actually computes and is well conditioned everywhere; see Tolerances.
-
-**The bound is a floor on agreement, not a ceiling on accuracy.** Checked
-against a 256-bit evaluation of the same formula
-(`testExactProjectionExhaustive`), the reference places every cell center
-and boundary vertex within 1e-13 degrees of arc of the exact value, worst
-case about 5e-14 on the platforms CI builds, and the pure-Go port does the
-same. Two implementations that each sit that close to the truth differ by
-at most the sum of their errors, far inside the bound; the bound is set by
-what the reference meets against itself across platforms, not by how far
-either side is from the exact value.
+any implementation can promise, the reference included. Tolerances explains
+why the bound is an angle.
 
 **Knife-edge inputs are outside the contract**, and the suite avoids them
 by construction rather than by filtering. Where an output is a discrete
@@ -86,15 +61,15 @@ one implementation on two platforms:
   zero from itself; the reference takes radians and has nothing to fuse
   there.
 
-**Where the reference fails from its own limits, the better answer is
-allowed.** The classic `polygonToCells` returns `E_FAILED` when its output
-size estimate underestimates the fill, which happens for a band from 85 to
-89.9 degrees north spanning 179 degrees of longitude; an implementation
-without a fixed output buffer returns the cells. No such input is in the
-suite, so both behaviours pass. By contrast, `gridDistance` and
-`gridPathCells` returning `E_FAILED` for pairs that cross a pentagon or
-span too many faces is part of the contract: the reference's refusal is
-recorded and an implementation must refuse the same pairs.
+**`polygonToCells` limitations are not enforced in the conformance suite.**
+The classic `polygonToCells` returns `E_FAILED` when its output size
+estimate underestimates the fill, for example for a band from 85 to 89.9
+degrees north spanning 179 degrees of longitude. Inputs like this are not
+present in the conformance suite, so an implementation that returns the
+cells instead passes as well. This does not extend to `gridDistance` and
+`gridPathCells`: their returning `E_FAILED` for pairs that cross a pentagon
+or span too many faces is part of the contract, and an implementation must
+refuse the same pairs.
 
 **Not specified** because the reference does not specify it: the output of
 `compactCells` on an input of mixed resolutions, which is order dependent
@@ -117,12 +92,11 @@ The remaining groups of the suite (`hierarchy`, `traversal`, `unsafe`,
 and `digests`) are added group by group; the generator already writes all
 of them, and each is specified here when its files land.
 
-`manifest.json` is the only file a consumer opens by name. Every record file
-is listed in it with its line count and SHA-256, and a consumer must refuse a
-file whose hash does not match. Record files are grouped in one directory per
-function family; a group directory may hold several files. A `curated.jsonl`
-holds hand-chosen subjects in its group's record type (see Curated files);
-a consumer runs every file of a group the same way.
+`manifest.json` lists the record files with associated line count and SHA-256.
+Record files are grouped in one directory per function family; a group directory
+may hold several files. A `curated.jsonl` holds hand-chosen subjects in its
+group's record type (see Curated files). Every file in a group uses the same
+test harness.
 
 ### Manifest
 
@@ -227,6 +201,20 @@ Discrete outputs, which is everything else, are compared exactly.
   sets in ascending order, and `|` between consecutive sets. Text rather
   than binary so that a failing implementation can dump its stream and
   `diff` it against the reference's.
+
+**Why coordinates are bounded by an angle and not by a latitude and a
+longitude.** The projection produces a unit vector, and longitude is a chart on it that is
+singular at the poles: a point a given angular distance from the pole has
+a longitude defined only to that distance divided by `cos(lat)`. Two
+implementations that agree to a few ulps of arc, about 5e-14 degrees, can
+therefore differ in longitude by that times `1/cos(lat)`, which is 1,384 at
+the highest-latitude resolution 4 cell, latitude 89.96 degrees, and grows
+by about `sqrt(7)` per resolution as cells crowd toward the poles. A
+per-coordinate bound met at the equator is breached at the poles from
+about resolution 10 on, by the reference built for two architectures as
+much as by any port, while the angular distance between the same two
+points stays at a few ulps. Angular distance is the quantity the library
+actually computes and is well conditioned everywhere.
 
 ## Groups
 
@@ -491,11 +479,14 @@ and line counts, and `testConformanceManifestHashes`
 (`cmake/CheckConformanceHashes.cmake`) checks each listed SHA-256 with
 CMake's own implementation, on every platform the tests run on.
 
-## Consumers
+## Using the conformance suite for another port or binding
 
-Ports consume the files, never the generator: a port needs a JSON parser
-and this document. `manifest.json` is the entry point; a consumer must
-refuse a file whose hash does not match and must not run a suite whose
-`format` it does not recognise. The files are regenerated per H3 release,
-so a port pins the release it claims conformance with, for example by a
-submodule of this repository at the release tag.
+The conformance suite is designed to be used in ports and bindings of H3
+as part of their quality assurance. The json and jsonl files are designed to be
+used by other implementations.
+
+Other implementations of H3 that use the conformance suite should:
+* Match the format of the files being used.
+* Match the line count, and SHA-256 hash of the files being used.
+* Target a specific release version of H3, for example by a submodule of
+  this repository at the release tag.

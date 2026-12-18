@@ -26,6 +26,7 @@
 #include <string.h>
 
 #include "constants.h"
+#include "h3Index.h"
 
 /** The file being read, for failure messages. */
 static ConformanceFile *current = NULL;
@@ -311,14 +312,8 @@ H3Index *parseIndexArray(const cJSON *array, int64_t *count) {
     return out;
 }
 
-static int compareIndexes(const void *a, const void *b) {
-    H3Index x = *(const H3Index *)a;
-    H3Index y = *(const H3Index *)b;
-    return x < y ? -1 : x > y;
-}
-
 int64_t normalizeIndexSet(H3Index *indexes, int64_t count) {
-    qsort(indexes, (size_t)count, sizeof *indexes, compareIndexes);
+    qsort(indexes, (size_t)count, sizeof *indexes, cmp_uint64);
     int64_t kept = 0;
     for (int64_t i = 0; i < count; i++) {
         if (indexes[i] == 0) {
