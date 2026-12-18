@@ -113,6 +113,14 @@ typedef enum {
     H3_ERROR_END
 } H3ErrorCodes;
 
+/** @defgroup getH3ErrorEnd getH3ErrorEnd
+ * Functions for getH3ErrorEnd
+ * @{
+ */
+/** @brief returns the sentinel one past the last valid H3 error code */
+DECLSPEC H3Error H3_EXPORT(getH3ErrorEnd)(void);
+/** @} */
+
 /** @defgroup describeH3Error describeH3Error
  * Functions for describeH3Error
  * @{

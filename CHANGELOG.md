@@ -7,6 +7,7 @@ The public API of this library consists of the functions declared in file
 
 ## [Unreleased]
 ### Added
+- Added `getH3ErrorEnd` for bindings that cannot inspect the `H3ErrorCodes` enum directly. (#1109)
 - Added `edgeToVertexes` to H3 CLI. (#1324)
 
 ### Fixed
