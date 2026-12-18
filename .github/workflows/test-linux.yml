@@ -66,6 +66,7 @@ jobs:
           # The conformance digests check recomputes every stream from the
           # library; see dev-docs/conformance.md, "Running and regenerating".
           H3_CONFORMANCE_DIGESTS_MAXRES: ${{ matrix.build_type == 'Release' && 5 || 3 }}
+          H3_CONFORMANCE_SAMPLES_MAXCOUNT: ${{ matrix.build_type == 'Release' && 100000 || 10000 }}
         run: |
           make test
           sudo make install
