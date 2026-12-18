@@ -104,6 +104,7 @@ tests/inputfiles/
   floats/resolutions.jsonl
   floats/curated.jsonl
   digests/resolutions.jsonl
+  digests/samples.jsonl
   digests/patterns.jsonl
 ```
 
@@ -575,7 +576,8 @@ Example:
 
 Digests over **every cell at resolutions 0 through 7**, 115,664,014 cells
 in all, so the group checks the whole grid at those resolutions without
-storing it, plus a digest over a stream of arbitrary 64-bit words for the
+storing it, the same digests over a sample of the cells at each finer
+resolution, plus a digest over a stream of arbitrary 64-bit words for the
 validity functions.
 
 `digests/resolutions.jsonl` has one line per resolution, `{"res", "count",
@@ -628,6 +630,12 @@ Line examples, for the resolution-1 pentagon `81083ffffffffff`, in the
 81083ffffffffff 81083ffffffffff
 ```
 
+A cell at resolution 15 has no children, and only `digests/samples.jsonl`
+reaches that resolution. There the first two fields of a `children` line are
+the error names `cellToCenterChild(cell, 16)` and `cellToChildrenSize(cell,
+16)` return, and a `compact` line is the cell followed by the error name
+`cellToChildrenSize(cell, 16)` returns.
+
 `roundTrip` lines repeat the cell whenever its center maps back to it, which
 is the property being checked. The `compact` stream exercises a set that
 must not merge; a full set of children compacting to the cell is covered by
@@ -643,6 +651,32 @@ Enumerating resolution 6 takes minutes in a port and resolution 7 half an
 hour on one core, so a consumer may stop earlier by default and offer a way
 to go further; this repository's check stops at resolution 3 unless
 `H3_CONFORMANCE_DIGESTS_MAXRES` says otherwise.
+
+`digests/samples.jsonl` carries the per-cell streams to the resolutions that
+are too fine to enumerate, 8 through 15: one line per resolution and tier,
+`{"res", "count", "digests"}`, where `count` is 10000, 100000 or 1000000 and
+`digests` has the twelve streams that exist above resolution 2, run over the
+first `count` subjects of that resolution's sample in the order the Sampling
+section produces them, repeats included. The three digests of a resolution
+are over the first `count` lines of the **same** streams, so a consumer can
+compute all three in one pass.
+
+The sample is deliberately not uniform, because a uniform draw at these
+resolutions essentially never lands where the grid is irregular. It starts
+with every cell within three steps of a pentagon; after that an eighth of
+the subjects are cells that straddle an edge of the icosahedron, reached by
+walking down the hierarchy through cells that do, an eighth are descendants
+of a pentagon of a coarser resolution, and the rest are uniform.
+
+Example record:
+
+```json
+{"res":8,"count":10000,"digests":{"cells":"...","children":"...","compact":"...","disks":"...","distances":"...","edges":"...","inspection":"...","localIj":"...","parents":"...","rings":"...","roundTrip":"...","vertexes":"..."}}
+```
+
+Ten thousand subjects at all eight resolutions take a few seconds and a
+million a few minutes; this repository's check stops at the ten-thousand
+tier unless `H3_CONFORMANCE_SAMPLES_MAXCOUNT` says otherwise.
 
 `digests/patterns.jsonl` covers the validity functions on inputs that are
 not cells: one line per tier, `{"count", "digests"}`, where `count` is
@@ -821,7 +855,8 @@ a generator written against the C library directly reproduces this suite byte
 for byte, and so that a failing line can be traced to the step that produced
 it. The procedure for each file is given here in full. Every file starts
 from a fresh generator whose state is the seed, so files can be produced
-independently and in any order.
+independently and in any order; `digests/samples.jsonl` starts one per
+resolution, as its section states.
 
 ### Pseudo-random source
 
@@ -1031,6 +1066,24 @@ until `isValidCell` accepts one), then:
 A digest is recorded after the 100,000th, the 1,000,000th and the
 10,000,000th pattern.
 
+### `digests/samples.jsonl`
+
+For each resolution `r` from 8 through 15, in that order, one million
+subjects from a fresh generator whose state is the seed plus `r`. The first
+372 subjects take no draws: for each pentagon of `getPentagons(r)` in
+ascending order, the cells of `gridDisk(pentagon, 3)` in ascending order.
+Every later subject is drawn as follows. Draw 8 for the kind:
+
+| Kind | Subject |
+|---|---|
+| 0 | an edge walk: draw 42 for a start among the 42 base cells for which `getIcosahedronFaces` returns more than one face, in ascending order; then, for each resolution `s` from 1 to `r`, take the children of the current cell at `s` in ascending order, keep those for which `getIcosahedronFaces` returns more than one face, or all of them if there is none, and draw their number for the next cell among them |
+| 1 | a pentagon descent: draw `r` for a resolution `z`, draw 12 for a start among `getPentagons(z)` in ascending order; then, for each resolution `s` from `z + 1` to `r`, draw the number of children of the current cell at `s` for the next cell among them in ascending order |
+| 2 to 7 | a valid cell at `r`: draw cells at `r` until `isValidCell` accepts one |
+
+Subjects are kept in the order produced and are not deduplicated. Digests
+are recorded after the 10,000th, the 100,000th and the 1,000,000th subject
+of each resolution, the 372 fixed ones included.
+
 ### Curated files
 
 No draws. The subjects are the tables under Curated files, written in the
@@ -1071,6 +1124,7 @@ the hash is taken from the pipe, so the text is never stored:
 
 ```
 mkConformance --digest-text <stream> <res> [<first-base-cell> <last-base-cell>] | sha256sum
+mkConformance [-s <seed>] --sample-text <stream> <res> <count> | sha256sum
 mkConformance [-s <seed>] --pattern-text <count> | sha256sum
 ```
 
@@ -1093,15 +1147,17 @@ streams the text of every digest stream from `mkConformance` and checks its
 SHA-256 against the committed digests, which is most of the suite's cost:
 resolution 5 takes about half a minute and 7 about half an hour on one
 core. It stops at resolution 3 unless `H3_CONFORMANCE_DIGESTS_MAXRES` says
-otherwise, and at the one-million patterns tier unless
-`H3_CONFORMANCE_PATTERNS_MAXCOUNT` does; the gcc Linux Release CI job goes
-to resolution 5 on every change and a weekly job (`test-conformance.yml`)
-to resolution 6 and ten million patterns. The `test-fast` target, which
+otherwise, at the ten-thousand samples tier unless
+`H3_CONFORMANCE_SAMPLES_MAXCOUNT` does, and at the one-million patterns
+tier unless `H3_CONFORMANCE_PATTERNS_MAXCOUNT` does; the gcc Linux Release
+CI job goes to resolution 5 and a hundred thousand samples on every change
+and a weekly job (`test-conformance.yml`) to resolution 6, a million
+samples and ten million patterns. The `test-fast` target, which
 the Valgrind job runs, leaves the digests check out along with the
 exhaustive tests: under Valgrind a polygon fill costs most of a second and
 the polygons stream makes thousands of them even at resolution 2.
 
-The committed digests go to resolution 7:
+The committed digests go to resolution 7, and by sample from there to 15:
 `scripts/conformance_digests.sh <path-to-mkConformance> tests/inputfiles 7`
 writes them, then the manifest is rewritten as above.
 

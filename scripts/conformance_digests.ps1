@@ -31,6 +31,9 @@ $streams = 'cells', 'children', 'compact', 'disks', 'distances', 'edges',
     'vertexes'
 $polygonsMaxRes = 2
 $patternCounts = 100000, 1000000, 10000000
+$sampleMinRes = 8
+$sampleMaxRes = 15
+$sampleCounts = 10000, 100000, 1000000
 
 $Generator = (Resolve-Path $Generator).Path
 $out = Join-Path $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutDir) 'digests'
@@ -91,6 +94,25 @@ $rows = foreach ($res in 0..$MaxRes) {
     "{`"res`":$res,`"count`":$count,`"digests`":{$($digests -join ',')}}"
 }
 Write-Rows 'resolutions.jsonl' $rows
+
+$rows = foreach ($res in $sampleMinRes..$sampleMaxRes) {
+    foreach ($count in $sampleCounts) {
+        $digests = foreach ($stream in $streams) {
+            if ($stream -eq 'polygons') {
+                continue
+            }
+            $arguments = @()
+            if ($Seed) {
+                $arguments += '-s', $Seed
+            }
+            $arguments += '--sample-text', $stream, $res, $count
+            $digest = Get-StreamDigest $arguments
+            "`"$stream`":`"$digest`""
+        }
+        "{`"res`":$res,`"count`":$count,`"digests`":{$($digests -join ',')}}"
+    }
+}
+Write-Rows 'samples.jsonl' $rows
 
 $rows = foreach ($count in $patternCounts) {
     $arguments = @()

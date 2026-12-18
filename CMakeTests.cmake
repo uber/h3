@@ -296,9 +296,10 @@ add_h3_test_with_arg(testConformanceFloatsCells
                      File)
 
 # The digests are checked by hashing mkConformance's text of each stream with
-# CMake's own SHA-256; the check stops at resolution 3 and one million patterns
-# unless H3_CONFORMANCE_DIGESTS_MAXRES and H3_CONFORMANCE_PATTERNS_MAXCOUNT say
-# otherwise.
+# CMake's own SHA-256; the check stops at resolution 3, ten thousand sampled
+# cells per finer resolution and one million patterns unless
+# H3_CONFORMANCE_DIGESTS_MAXRES, H3_CONFORMANCE_SAMPLES_MAXCOUNT and
+# H3_CONFORMANCE_PATTERNS_MAXCOUNT say otherwise.
 if(TARGET mkConformance)
     add_test(
         NAME testConformanceDigests

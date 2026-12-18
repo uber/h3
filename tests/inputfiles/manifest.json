@@ -74,6 +74,10 @@
       "records": 3,
       "sha256": "4cf33f69cb3f0c75d7f88509d328812db8395ab746cda3a57bb1b9c2bf9c64dd"
     },
+    "digests/samples.jsonl": {
+      "records": 24,
+      "sha256": "587922b1c9b14a5674da6a97a36401972c3bc93f2cd5989b966824c8e3540fd3"
+    },
     "inspection/curated.jsonl": {
       "records": 17,
       "sha256": "f4dc78a7588498b2a96c782f60957ab55ebd56cc90d7dd5bf5d18fddd9c25d8c"

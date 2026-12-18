@@ -15,8 +15,9 @@
 # Checks the conformance suite's digests files against the library: streams
 # the text of each digest stream from mkConformance into a scratch file and
 # compares its SHA-256 with the committed digest (dev-docs/conformance.md).
-# Resolutions above H3_CONFORMANCE_DIGESTS_MAXRES (default 3) and pattern
-# tiers above H3_CONFORMANCE_PATTERNS_MAXCOUNT (default 1000000) are skipped.
+# Resolutions above H3_CONFORMANCE_DIGESTS_MAXRES (default 3), sample tiers
+# above H3_CONFORMANCE_SAMPLES_MAXCOUNT (default 10000) and pattern tiers
+# above H3_CONFORMANCE_PATTERNS_MAXCOUNT (default 1000000) are skipped.
 #
 # usage: cmake -DGENERATOR=<mkConformance> -DDIGESTS=<digests-dir>
 #              -DSCRATCH=<file> -P CheckConformanceDigests.cmake
@@ -33,6 +34,10 @@ endif()
 set(maxRes 3)
 if(DEFINED ENV{H3_CONFORMANCE_DIGESTS_MAXRES})
     set(maxRes $ENV{H3_CONFORMANCE_DIGESTS_MAXRES})
+endif()
+set(maxSamples 10000)
+if(DEFINED ENV{H3_CONFORMANCE_SAMPLES_MAXCOUNT})
+    set(maxSamples $ENV{H3_CONFORMANCE_SAMPLES_MAXCOUNT})
 endif()
 set(maxCount 1000000)
 if(DEFINED ENV{H3_CONFORMANCE_PATTERNS_MAXCOUNT})
@@ -72,6 +77,28 @@ foreach(row ${rows})
         if(NOT actual STREQUAL expected)
             message(SEND_ERROR "resolutions.jsonl: res ${res} ${stream}: "
                                "sha256 ${actual}, want ${expected}")
+            set(failed TRUE)
+        endif()
+        math(EXPR checked "${checked} + 1")
+    endforeach()
+endforeach()
+
+file(STRINGS "${DIGESTS}/samples.jsonl" rows)
+foreach(row ${rows})
+    string(JSON res GET "${row}" res)
+    string(JSON samples GET "${row}" count)
+    if(samples GREATER maxSamples)
+        continue()
+    endif()
+    string(JSON count LENGTH "${row}" digests)
+    math(EXPR last "${count} - 1")
+    foreach(i RANGE ${last})
+        string(JSON stream MEMBER "${row}" digests ${i})
+        string(JSON expected GET "${row}" digests ${stream})
+        digestOf(actual --sample-text ${stream} ${res} ${samples})
+        if(NOT actual STREQUAL expected)
+            message(SEND_ERROR "samples.jsonl: res ${res} count ${samples} "
+                               "${stream}: sha256 ${actual}, want ${expected}")
             set(failed TRUE)
         endif()
         math(EXPR checked "${checked} + 1")
