@@ -365,11 +365,21 @@ H3Error H3_EXPORT(edgeToVertexes)(H3Index edge, H3Index *v1, H3Index *v2) {
  * @param coord  Output geo coordinate
  */
 H3Error H3_EXPORT(vertexToLatLng)(H3Index vertex, LatLng *coord) {
+    if (H3_GET_MODE(vertex) != H3_VERTEX_MODE) {
+        return E_VERTEX_INVALID;
+    }
+
     // Get the vertex number and owner from the vertex
     int vertexNum = H3_GET_RESERVED_BITS(vertex);
     H3Index owner = vertex;
     H3_SET_MODE(owner, H3_CELL_MODE);
     H3_SET_RESERVED_BITS(owner, 0);
+
+    int numVerts =
+        H3_EXPORT(isPentagon)(owner) ? NUM_PENT_VERTS : NUM_HEX_VERTS;
+    if (vertexNum >= numVerts) {
+        return E_VERTEX_INVALID;
+    }
 
     // Get the single vertex from the boundary
     CellBoundary gb;

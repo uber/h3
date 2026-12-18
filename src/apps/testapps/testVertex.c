@@ -134,6 +134,23 @@ SUITE(Vertex) {
         LatLng latLng;
         t_assert(H3_EXPORT(vertexToLatLng)(invalid, &latLng) != E_SUCCESS,
                  "Invalid vertex returns error");
+
+        H3Index origin = 0x823d6ffffffffff;
+        t_assert(H3_EXPORT(vertexToLatLng)(origin, &latLng) == E_VERTEX_INVALID,
+                 "cell index is not a valid vertex");
+
+        H3Index vert;
+        t_assertSuccess(H3_EXPORT(cellToVertex)(origin, 0, &vert));
+        H3_SET_RESERVED_BITS(vert, 6);
+        t_assert(H3_EXPORT(vertexToLatLng)(vert, &latLng) == E_VERTEX_INVALID,
+                 "vertexNum out of range for hexagon returns error");
+
+        H3Index pentagon = 0x823007fffffffff;
+        H3Index vert2;
+        t_assertSuccess(H3_EXPORT(cellToVertex)(pentagon, 0, &vert2));
+        H3_SET_RESERVED_BITS(vert2, 5);
+        t_assert(H3_EXPORT(vertexToLatLng)(vert2, &latLng) == E_VERTEX_INVALID,
+                 "vertexNum out of range for pentagon returns error");
     }
 
     TEST(cellToVertexes_invalid) {
