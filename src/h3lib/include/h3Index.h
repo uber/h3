@@ -185,4 +185,18 @@ DECLSPEC H3Index _zeroIndexDigits(H3Index h, int start, int end);
 H3Error vec3ToCell(const Vec3d *v, int res, H3Index *out);
 H3Error cellToVec3(H3Index h3, Vec3d *v);
 
+/**
+ * Compares H3Index values for qsort, interpreting them as uint64s.
+ *
+ * Note that, usually, we only use this ordering when we know that the
+ * cells in the set are all the same resolution.
+ */
+static inline int cmp_uint64(const void *a, const void *b) {
+    H3Index ha = *(const H3Index *)a;
+    H3Index hb = *(const H3Index *)b;
+    if (ha < hb) return -1;
+    if (ha > hb) return +1;
+    return 0;
+}
+
 #endif
