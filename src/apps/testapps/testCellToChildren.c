@@ -151,6 +151,25 @@ SUITE(cellToChildren) {
                       sizeof(expected) / sizeof(H3Index));
     }
 
+    TEST(childResInvalidReturnsErrorAndWritesNothing) {
+        // cellToChildren itself must report the bad child resolution, the way
+        // cellToChildrenSize does, instead of returning success with no output
+        H3Index sentinel = 0xdeadbeef;
+
+        H3Index coarse[1] = {sentinel};
+        t_assert(
+            H3_EXPORT(cellToChildren)(0x88283080ddfffff, 7, coarse) ==
+                E_RES_DOMAIN,
+            "cellToChildren should fail for a child res coarser than cell");
+        t_assert(coarse[0] == sentinel, "no children written on coarse error");
+
+        H3Index fine[1] = {sentinel};
+        t_assert(H3_EXPORT(cellToChildren)(0x8f283080dcb0ae2, MAX_H3_RES + 1,
+                                           fine) == E_RES_DOMAIN,
+                 "cellToChildren should fail for a child res beyond max");
+        t_assert(fine[0] == sentinel, "no children written on fine error");
+    }
+
     TEST(pentagonChildren) {
         H3Index h = 0x81083ffffffffff;  // res 1 pentagon
         int res = 3;
