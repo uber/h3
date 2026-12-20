@@ -385,6 +385,13 @@ static H3Error createSortableLoopSet(ArcSet arcset, SortableLoopSet *loopset) {
     resetVisited(arcset);
     Arc *arcs = arcset.arcs;
 
+    if (numLoops == 0) {
+        loopset->numLoops = numLoops;
+        loopset->sloops = NULL;
+
+        return E_SUCCESS;
+    }
+
     SortableLoop *sloops = H3_MEMORY(malloc)(sizeof(SortableLoop) * numLoops);
     if (!sloops) {
         return E_MEMORY_ALLOC;

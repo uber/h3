@@ -16,6 +16,9 @@
 /** @file
  * @brief tests main H3 core library memory management.
  *
+ * May be compiled with H3_FAIL_ZERO_ALLOC defined to exercise returning
+ * NULL for 0 allocations.
+ *
  *  usage: `testH3Memory`
  */
 
@@ -56,6 +59,12 @@ void *test_prefix_malloc(size_t size) {
     if (failAlloc) {
         return NULL;
     }
+#ifdef H3_FAIL_ZERO_ALLOC
+    if (size == 0) {
+        // Exercise that malloc(0) may return NULL
+        return NULL;
+    }
+#endif
     return malloc(size);
 }
 
@@ -67,6 +76,12 @@ void *test_prefix_calloc(size_t num, size_t size) {
     if (failAlloc) {
         return NULL;
     }
+#ifdef H3_FAIL_ZERO_ALLOC
+    if (num == 0 || size == 0) {
+        // Exercise that calloc may return NULL for 0 inputs
+        return NULL;
+    }
+#endif
     return calloc(num, size);
 }
 
@@ -78,6 +93,12 @@ void *test_prefix_realloc(void *ptr, size_t size) {
     if (failAlloc) {
         return NULL;
     }
+#ifdef H3_FAIL_ZERO_ALLOC
+    if (size == 0) {
+        // Exercise that realloc(ptr, 0) may return NULL
+        return NULL;
+    }
+#endif
     return realloc(ptr, size);
 }
 
@@ -539,6 +560,8 @@ SUITE(h3Memory) {
                 break;
             }
         }
+        // Note this also implicitly asserts that cellsToMultiPolygon succeeded
+        // above.
         t_assert(minAllocs > 0, "Globe case should require allocations");
 
         // Exercise error path at each allocation point
