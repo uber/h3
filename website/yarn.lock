@@ -1505,27 +1505,27 @@
   resolved "https://registry.yarnpkg.com/@csstools/utilities/-/utilities-2.0.0.tgz#f7ff0fee38c9ffb5646d47b6906e0bc8868bde60"
   integrity sha512-5VdOr0Z71u+Yp3ozOx8T11N703wIFGVRgOWbOZMKgglPJsWA54MRIoMNVMa7shUToIhx5J8vX4sOZgD2XiihiQ==
 
-"@deck.gl/aggregation-layers@9.4.0":
-  version "9.4.0"
-  resolved "https://registry.yarnpkg.com/@deck.gl/aggregation-layers/-/aggregation-layers-9.4.0.tgz#ba19cdc9e5b696889169181c54b8b853bfa7a081"
-  integrity sha512-QEuYYhpUB5tINqQiFeOSQMn+YE+jsTHfEra0zlU3qx/VTwWBpkxZBZyi33/HWBzR5A24JkkhPqtJOLdJrwpLog==
+"@deck.gl/aggregation-layers@9.4.2":
+  version "9.4.2"
+  resolved "https://registry.yarnpkg.com/@deck.gl/aggregation-layers/-/aggregation-layers-9.4.2.tgz#bfa887fced53b60257005527bc44a124fc1a3106"
+  integrity sha512-c6eG77vvMzNnJQ7gQVUAQILRTnfdbWFXvwOULCJ+2oDWh+E6ophTSVbi8TICm6TYGF2iOnPrur2RSlFA3ybzMQ==
   dependencies:
-    "@luma.gl/shadertools" "^9.4.0"
+    "@luma.gl/shadertools" "^9.4.2"
     "@math.gl/core" "^4.1.0"
     "@math.gl/web-mercator" "^4.1.0"
     d3-hexbin "^0.2.1"
 
-"@deck.gl/arcgis@9.4.0":
-  version "9.4.0"
-  resolved "https://registry.yarnpkg.com/@deck.gl/arcgis/-/arcgis-9.4.0.tgz#6b6707bd94c08290ede86fd33b10f44bfb283da7"
-  integrity sha512-MyJ6zIUShCQzQC7+VGPNZOAD9rg4oz4X6xGVy0e9gbvGh1PPEfOiCllQUMP/AxnTMoElaKPLy0iex+JifvBwvg==
+"@deck.gl/arcgis@9.4.2":
+  version "9.4.2"
+  resolved "https://registry.yarnpkg.com/@deck.gl/arcgis/-/arcgis-9.4.2.tgz#28f13d2e7960e36816c16b1df91e969a11ddad6e"
+  integrity sha512-mBATy2lEjZ8VmSTC9tXuozRCWvSAV3a7dGymzlsSF7amXqI64cL1HnbcTA4HLmnOKX86s5zrq2UXMZ3ALZNB/Q==
   dependencies:
     esri-loader "^3.7.0"
 
-"@deck.gl/carto@9.4.0":
-  version "9.4.0"
-  resolved "https://registry.yarnpkg.com/@deck.gl/carto/-/carto-9.4.0.tgz#68c09c2908c633f1c6d829bf1184f73724f4c651"
-  integrity sha512-6bW3ENbb/ywWGmJglWI10ERMT5vuP0i0FYICeMfkn/lLsMqoDG9Qm8tN2KeE5LxCh7EV4Kprnf2zCGiT46reOQ==
+"@deck.gl/carto@9.4.2":
+  version "9.4.2"
+  resolved "https://registry.yarnpkg.com/@deck.gl/carto/-/carto-9.4.2.tgz#65fad702723ec3e5c37cc09eea4a02e699289463"
+  integrity sha512-ezd+cfcXg50l4yiUH5IEQp8dxQfcIxdZ5cpazJwBV23YhP4Bsde0lxHQQtIkaT22o+pDsovNKEEnjwpKl1cfCg==
   dependencies:
     "@carto/api-client" "^0.5.19"
     "@loaders.gl/compression" "^4.4.3"
@@ -1534,8 +1534,8 @@
     "@loaders.gl/mvt" "^4.4.3"
     "@loaders.gl/schema" "^4.4.3"
     "@loaders.gl/tiles" "^4.4.3"
-    "@luma.gl/core" "^9.4.0"
-    "@luma.gl/shadertools" "^9.4.0"
+    "@luma.gl/core" "^9.4.2"
+    "@luma.gl/shadertools" "^9.4.2"
     "@math.gl/web-mercator" "^4.1.0"
     "@types/d3-array" "^3.0.2"
     "@types/d3-color" "^3.1.3"
@@ -1551,18 +1551,18 @@
     pbf "^3.2.1"
     quadbin "^0.4.0"
 
-"@deck.gl/core@9.4.0":
-  version "9.4.0"
-  resolved "https://registry.yarnpkg.com/@deck.gl/core/-/core-9.4.0.tgz#b3c2544ad8fafe22c904587fe4ed3c19177cf2dd"
-  integrity sha512-0isP+x2eGNxteO7lT650lYO7oiAYXAu4aF1jG+BMi8aKYh38HtPugLq1TlQTravIXzBSi5Oe1oZNuVj8h4ZEjA==
+"@deck.gl/core@9.4.2":
+  version "9.4.2"
+  resolved "https://registry.yarnpkg.com/@deck.gl/core/-/core-9.4.2.tgz#41f33e2cc01660d2a5721aa787f4d8905c57cf02"
+  integrity sha512-zA7X/iqxlHqMVTVM36sO9MOGrV+/pS8yHUwm4OEZVlsnqPqQLO1GEGhhiyhl6PbGUOKWGXejdWLQURsuHQLIag==
   dependencies:
     "@loaders.gl/core" "^4.4.3"
     "@loaders.gl/images" "^4.4.3"
-    "@luma.gl/core" "^9.4.0"
-    "@luma.gl/engine" "^9.4.0"
-    "@luma.gl/gpgpu" "^9.4.0"
-    "@luma.gl/shadertools" "^9.4.0"
-    "@luma.gl/webgl" "^9.4.0"
+    "@luma.gl/core" "^9.4.2"
+    "@luma.gl/engine" "^9.4.2"
+    "@luma.gl/gpgpu" "^9.4.2"
+    "@luma.gl/shadertools" "^9.4.2"
+    "@luma.gl/webgl" "^9.4.2"
     "@math.gl/core" "^4.1.0"
     "@math.gl/sun" "^4.1.0"
     "@math.gl/types" "^4.1.0"
@@ -1574,19 +1574,19 @@
     gl-matrix "^3.0.0"
     mjolnir.js "^3.1.1"
 
-"@deck.gl/extensions@9.4.0":
-  version "9.4.0"
-  resolved "https://registry.yarnpkg.com/@deck.gl/extensions/-/extensions-9.4.0.tgz#60c5348fc24f150c1d033011c82df935be6d3b90"
-  integrity sha512-KHtB0233PSVRac8oHTk0RDivOBORLRIvSQgMpteNxVUO1lRPEa3yoMj4AE2qcKa2w2jqwaT9zt881uyFEB0eSg==
+"@deck.gl/extensions@9.4.2":
+  version "9.4.2"
+  resolved "https://registry.yarnpkg.com/@deck.gl/extensions/-/extensions-9.4.2.tgz#4fe20ad573c73f60dd99a16d78421e9b0fd94b43"
+  integrity sha512-k3GHaQBGW1MJe5COZe8hlgi1/2AGsQYX/sebQRrP4h3/DJiVBVNX3XQw+giGgceU8EL/IbfhO0C84+YswqCOFg==
   dependencies:
-    "@luma.gl/shadertools" "^9.4.0"
-    "@luma.gl/webgl" "^9.4.0"
+    "@luma.gl/shadertools" "^9.4.2"
+    "@luma.gl/webgl" "^9.4.2"
     "@math.gl/core" "^4.1.0"
 
-"@deck.gl/geo-layers@9.4.0":
-  version "9.4.0"
-  resolved "https://registry.yarnpkg.com/@deck.gl/geo-layers/-/geo-layers-9.4.0.tgz#bf057ff0a675ed2d819e3033f5543eaaf27b1afb"
-  integrity sha512-wpm+nixH+LSv5zBLqxfWmSY0M4WyGc/T8QDV2ZUPVjRJu+QpX1tHmN4nL02gU+k9Tbeqzcqfb8+6Lv7kv/FHmw==
+"@deck.gl/geo-layers@9.4.2":
+  version "9.4.2"
+  resolved "https://registry.yarnpkg.com/@deck.gl/geo-layers/-/geo-layers-9.4.2.tgz#76a0b75e2621bbe118021f52bba0002a7460f9d1"
+  integrity sha512-Jn3jSX8FK6yW8PzjYxD9SV5cxvBMNSznz8VpI///fN2inf6k3MLt904GHuC+Cw11fpTdfI5afyY4OmoYNDvldA==
   dependencies:
     "@loaders.gl/3d-tiles" "^4.4.3"
     "@loaders.gl/gis" "^4.4.3"
@@ -1596,8 +1596,8 @@
     "@loaders.gl/terrain" "^4.4.3"
     "@loaders.gl/tiles" "^4.4.3"
     "@loaders.gl/wms" "^4.4.3"
-    "@luma.gl/gltf" "^9.4.0"
-    "@luma.gl/shadertools" "^9.4.0"
+    "@luma.gl/gltf" "^9.4.2"
+    "@luma.gl/shadertools" "^9.4.2"
     "@math.gl/core" "^4.1.0"
     "@math.gl/culling" "^4.1.0"
     "@math.gl/web-mercator" "^4.1.0"
@@ -1606,30 +1606,30 @@
     h3-js "^4.4.0"
     long "^3.2.0"
 
-"@deck.gl/google-maps@9.4.0":
-  version "9.4.0"
-  resolved "https://registry.yarnpkg.com/@deck.gl/google-maps/-/google-maps-9.4.0.tgz#bfea6100783fcbcc81354e77d5835aa73646e6f1"
-  integrity sha512-iL+92RvDjWawZe56GsBDYadXdnLuptM5vwxDDrCu4N4dRxSGqNmlvSJrEhgd7eOFDDXgFFRVEn2jG94fn7BLrg==
+"@deck.gl/google-maps@9.4.2":
+  version "9.4.2"
+  resolved "https://registry.yarnpkg.com/@deck.gl/google-maps/-/google-maps-9.4.2.tgz#e734c6a4485681cca5cd04eebd33295a38df5d3e"
+  integrity sha512-ZrRYAbhnDj0cO5MG1kYijk82Szxj8nuW7QlaY0tgOdaC9ASpCMw0CFThSbTVaOYwdGg/d/0u7vukG5UrOhwH+g==
   dependencies:
-    "@luma.gl/webgl" "^9.4.0"
+    "@luma.gl/webgl" "^9.4.2"
     "@math.gl/core" "^4.1.0"
     "@types/google.maps" "^3.48.6"
 
-"@deck.gl/json@9.4.0":
-  version "9.4.0"
-  resolved "https://registry.yarnpkg.com/@deck.gl/json/-/json-9.4.0.tgz#77b90419872f8caaaf6652393c54a740cf408214"
-  integrity sha512-mJ23Hz3eMYcwoQxyX9IXQoYR6LKC/J//RqydPx6sL8cXZeDGVQnQyeEHp8PNkQ3qAU5idnj6tn9rPYDT4lDcjA==
+"@deck.gl/json@9.4.2":
+  version "9.4.2"
+  resolved "https://registry.yarnpkg.com/@deck.gl/json/-/json-9.4.2.tgz#961182707c0ebdc3831253aa518134b9682b6666"
+  integrity sha512-RWXeEJDmz+moRpK8OMIMwqXOVpoJAmK2BKXeIJbAnJES0mLmd1STVTVDDNFEVjhiv4lUlE+zsHEv3bFpJae/ew==
   dependencies:
     jsep "^0.3.0"
 
-"@deck.gl/layers@9.4.0":
-  version "9.4.0"
-  resolved "https://registry.yarnpkg.com/@deck.gl/layers/-/layers-9.4.0.tgz#f9b496dca181c301ad47d481f4e8e62d3269bc32"
-  integrity sha512-jSL/xje2Ez7DmnP8AAIdhhg6IAtfXMmnXiUAKNgpl/TTaEL+iL5TAnagCdt39H3azmKVcCG33kOlIoWFAuLuRg==
+"@deck.gl/layers@9.4.2":
+  version "9.4.2"
+  resolved "https://registry.yarnpkg.com/@deck.gl/layers/-/layers-9.4.2.tgz#db6739d0cecd93b040d014718c31c5be7b683e9c"
+  integrity sha512-evWWLM5ASGGkfJpueOY+dPQlZQSIT6c+XhuzCqhFYeeC25nT6wbMQ6zLXdcwTJR7r5LBO5+zWVy+ICVndUi/zA==
   dependencies:
     "@loaders.gl/images" "^4.4.3"
     "@loaders.gl/schema" "^4.4.3"
-    "@luma.gl/shadertools" "^9.4.0"
+    "@luma.gl/shadertools" "^9.4.2"
     "@mapbox/tiny-sdf" "^2.0.5"
     "@math.gl/core" "^4.1.0"
     "@math.gl/polygon" "^4.1.0"
@@ -1637,37 +1637,37 @@
     "@types/geojson" "^7946.0.16"
     earcut "^2.2.4"
 
-"@deck.gl/mapbox@9.4.0":
-  version "9.4.0"
-  resolved "https://registry.yarnpkg.com/@deck.gl/mapbox/-/mapbox-9.4.0.tgz#9d6b59f6e5ddb6aac89e2355622d2c35da81f064"
-  integrity sha512-otpLp3HgJKWl5KgeQ8J+8oraKAa/nOThtSB5w93KsZSN6Oq467o8vXaWjkas9aPOVoqHIM33GG/wCEYbPDuATQ==
+"@deck.gl/mapbox@9.4.2":
+  version "9.4.2"
+  resolved "https://registry.yarnpkg.com/@deck.gl/mapbox/-/mapbox-9.4.2.tgz#a6e069f9db6c29634a6b1a0fc60fb1e5b767df0b"
+  integrity sha512-iIpe1wWCMtLyc/6kRkB9m3dmiuULsjqkWlue2X5gASAnb6+bOgj46QRUaBG6rIe7gQ85eLmBFdRswVzqu8Ka2w==
   dependencies:
     "@math.gl/web-mercator" "^4.1.0"
 
-"@deck.gl/maplibre@9.4.0":
-  version "9.4.0"
-  resolved "https://registry.yarnpkg.com/@deck.gl/maplibre/-/maplibre-9.4.0.tgz#8675b0f867877c197788e21857ca6120dd978fcd"
-  integrity sha512-ck7Hxzt0t9M7iVgbVwelZiuUEx+e2HtmhGyPmZulURV0Ct5QtIjDYc6SWWUYZqASQnyDiBgFVaSaA9DisU8ziw==
+"@deck.gl/maplibre@9.4.2":
+  version "9.4.2"
+  resolved "https://registry.yarnpkg.com/@deck.gl/maplibre/-/maplibre-9.4.2.tgz#0c0f279632db3ae847232383cca8a8a256277b44"
+  integrity sha512-hTsW6TlQULUelBAd5PHQJ7qzgPbmLu7fA2DnshxqtCb1xIzdVlF7KEeBVt+NxIhZsHZjg222kveONdqE3ZW2rQ==
 
-"@deck.gl/mesh-layers@9.4.0":
-  version "9.4.0"
-  resolved "https://registry.yarnpkg.com/@deck.gl/mesh-layers/-/mesh-layers-9.4.0.tgz#ac10c4996671987967334d843efeccd7b85a656f"
-  integrity sha512-NlLraZYYEoPACHEao+VfQCzyO4s/IaElM79Af6ngqWtM/wpHI1pTs1ISe5NNU9sbW717M/wNHiGqkYwQDbt1aA==
+"@deck.gl/mesh-layers@9.4.2":
+  version "9.4.2"
+  resolved "https://registry.yarnpkg.com/@deck.gl/mesh-layers/-/mesh-layers-9.4.2.tgz#de28aef49b4ffc35bbb7d7caf3cd9a58539b08fb"
+  integrity sha512-wfmEHJNc5F4E3xe3vn2Y5Bu+mL3tNvjOO6DbZ0G1+Tr3j9IOtwf4LAB94QEXzcpd6g33ngk9Jymt239qj3U+cw==
   dependencies:
     "@loaders.gl/gltf" "^4.4.3"
     "@loaders.gl/schema" "^4.4.3"
-    "@luma.gl/gltf" "^9.4.0"
-    "@luma.gl/shadertools" "^9.4.0"
+    "@luma.gl/gltf" "^9.4.2"
+    "@luma.gl/shadertools" "^9.4.2"
 
-"@deck.gl/react@9.4.0":
-  version "9.4.0"
-  resolved "https://registry.yarnpkg.com/@deck.gl/react/-/react-9.4.0.tgz#4af9232da1ba0bf74e0dd9cd441d571999e45c98"
-  integrity sha512-bDzQB4qJguHfrb/8sxS/YDMwoKAGGIp3cyw7vAbnwzkyZ/uoGTH4EMHJfATtxjI8d1eZYuzqxD/P6yE21UjJZA==
+"@deck.gl/react@9.4.2":
+  version "9.4.2"
+  resolved "https://registry.yarnpkg.com/@deck.gl/react/-/react-9.4.2.tgz#f2f06176a08fb99b98f1c7a057c140250091b8a1"
+  integrity sha512-rP3tdqH1NGYDUxAvv00yGGXAMBJR0eZyq/wKwJd9BWw7FsaSKquwkE1ZCiuj/+igEl7+qjJ5e95WV2gYEUMmbA==
 
-"@deck.gl/widgets@9.4.0":
-  version "9.4.0"
-  resolved "https://registry.yarnpkg.com/@deck.gl/widgets/-/widgets-9.4.0.tgz#b0afb23d04b25f297df6b9c0975a604020ec73ff"
-  integrity sha512-Ou8d9XiymjWT9zkPKtI+YezAfh48N3uxayhjSlNnp24rCrf40QtEnlZyC5daE0bk5Ehrj6SrmE8fOtpbhIPnYQ==
+"@deck.gl/widgets@9.4.2":
+  version "9.4.2"
+  resolved "https://registry.yarnpkg.com/@deck.gl/widgets/-/widgets-9.4.2.tgz#a348825bf66ba5554511bebb324f414d67c66cac"
+  integrity sha512-dzWlndae1tMaghn3NQlgC3qRXgobNZZVcn91PquXr4Q6NwedMh+XYEPCR2RybOFgsZwmX0EbR0L6Xlw/bmvsEA==
   dependencies:
     "@floating-ui/dom" "^1.7.5"
     preact "^10.17.0"
@@ -2490,18 +2490,7 @@
     lz4js "^0.2.0"
     zstd-codec "^0.1"
 
-"@loaders.gl/core@^4.4.3":
-  version "4.4.3"
-  resolved "https://registry.yarnpkg.com/@loaders.gl/core/-/core-4.4.3.tgz#48f09d904cc6927ef53f1e6524afadafb40b9148"
-  integrity sha512-D6kXFdpUtYwoqS5OQLLaLELkHlS3qIdcSgzVvsh/MinRteeVIITJojqEc/lmDx1zVR3j6WND7yPGF4i4aOwiOg==
-  dependencies:
-    "@loaders.gl/loader-utils" "4.4.3"
-    "@loaders.gl/schema" "4.4.3"
-    "@loaders.gl/schema-utils" "4.4.3"
-    "@loaders.gl/worker-utils" "4.4.3"
-    "@probe.gl/log" "^4.1.1"
-
-"@loaders.gl/core@~4.4.5":
+"@loaders.gl/core@^4.4.3", "@loaders.gl/core@~4.4.5":
   version "4.4.5"
   resolved "https://registry.yarnpkg.com/@loaders.gl/core/-/core-4.4.5.tgz#f7a5ba73cd0ea844773c05985d4f727d35a40b49"
   integrity sha512-hlpE200MinDAyU0kMjEM4yk+0TDxiB9nT+GcwOCrXc7buE0e0YwTn+Ynz2Q85dwDKvJZw3kNHTTBGvQwq9533A==
@@ -2769,10 +2758,10 @@
     jszip "^3.1.5"
     md5 "^2.3.0"
 
-"@luma.gl/core@^9.4.0":
-  version "9.4.2"
-  resolved "https://registry.yarnpkg.com/@luma.gl/core/-/core-9.4.2.tgz#c7c371ae1919a9f688503b94d715d56103c05fe6"
-  integrity sha512-VFol6FUSHQeYR40NrkCM/mkP5DX7aI8pcDewxI8DBjtrcP4+ZJiJwnxWZnsMBzM4RuuvmDoHkPWCxj6Ob9yo+w==
+"@luma.gl/core@^9.4.2":
+  version "9.4.3"
+  resolved "https://registry.yarnpkg.com/@luma.gl/core/-/core-9.4.3.tgz#4ff4beaa886076f16f4b8f2d51f69e2d044ac39f"
+  integrity sha512-4YIm9kqyT/j/2rfEItDLrJqqu5EZRPQMX7cFaFP4BzUj0pojl6hrPE8lt0fBmbxOq2Qf/y9EVPKTJiVgOZgZgw==
   dependencies:
     "@math.gl/types" "^4.1.0"
     "@probe.gl/env" "^4.1.1"
@@ -2780,17 +2769,17 @@
     "@probe.gl/stats" "^4.1.1"
     "@types/offscreencanvas" "^2019.7.3"
 
-"@luma.gl/engine@^9.4.0":
-  version "9.4.2"
-  resolved "https://registry.yarnpkg.com/@luma.gl/engine/-/engine-9.4.2.tgz#083a1257f5e4336f014a8c0957fe307412305189"
-  integrity sha512-gBAcn+b1jOwE4pDF5zbuzMxCa/KGY3Q2Gq0gNUPU1AZHNk4aDgOEQaY2sqMsaoGHkDXB+pxneJQPw5c6Q5mnHA==
+"@luma.gl/engine@^9.4.2":
+  version "9.4.3"
+  resolved "https://registry.yarnpkg.com/@luma.gl/engine/-/engine-9.4.3.tgz#b76abaf0f52241ae3c49fed298ee8e081c07e51f"
+  integrity sha512-9aNCQI7HDunciojT0HRWBa8+vx9CQPz2EFYPmuemFQVzRSzuG9hj9a4e/NVQtTdBdvbFmOAXJHhjt1QZ4vgvjQ==
   dependencies:
     "@math.gl/core" "^4.1.0"
     "@math.gl/types" "^4.1.0"
     "@probe.gl/log" "^4.1.1"
     "@probe.gl/stats" "^4.1.1"
 
-"@luma.gl/gltf@^9.4.0":
+"@luma.gl/gltf@^9.4.2":
   version "9.4.2"
   resolved "https://registry.yarnpkg.com/@luma.gl/gltf/-/gltf-9.4.2.tgz#1ef5cf31091bc650ba2e1c5c6675b21184c8051c"
   integrity sha512-086JqT2piej2S0+P2cvMbB0Chlzz/siXm5Pydv7BcVX2yX+TCJuSowU3zl/6yDE6z6zcVcnuWoiHbvUj9EO2FQ==
@@ -2800,7 +2789,7 @@
     "@loaders.gl/textures" "~4.4.5"
     "@math.gl/core" "^4.1.0"
 
-"@luma.gl/gpgpu@^9.4.0":
+"@luma.gl/gpgpu@^9.4.2":
   version "9.4.2"
   resolved "https://registry.yarnpkg.com/@luma.gl/gpgpu/-/gpgpu-9.4.2.tgz#b17ca773e3f82faa3dff9409548ce820f994eb6f"
   integrity sha512-LoEqoViPZqMHqQzvq/txFuOLsxI6sn8xmv+IZyovRFBqcWaV184PE/8Ieufww0pjVyJMfubhUCQmGuGrOME8oA==
@@ -2810,7 +2799,7 @@
     "@probe.gl/log" "^4.0.8"
     "@probe.gl/stats" "^4.0.8"
 
-"@luma.gl/shadertools@^9.4.0":
+"@luma.gl/shadertools@^9.4.2":
   version "9.4.2"
   resolved "https://registry.yarnpkg.com/@luma.gl/shadertools/-/shadertools-9.4.2.tgz#9af48958819c72227d882c07a21c731eb3297031"
   integrity sha512-0/6pLZSfnQnvcWdYePKKSwVet+gFtAAnKeGXNfxpgp3I8E3WsF/SbD6oEzgU7jdnRqONwGsoACWNpQHO0zZvIQ==
@@ -2818,7 +2807,7 @@
     "@math.gl/core" "^4.1.0"
     "@math.gl/types" "^4.1.0"
 
-"@luma.gl/webgl@^9.4.0":
+"@luma.gl/webgl@^9.4.2":
   version "9.4.2"
   resolved "https://registry.yarnpkg.com/@luma.gl/webgl/-/webgl-9.4.2.tgz#81b70a7c1282cd5dced1b2a6f4b2108ed7f62a70"
   integrity sha512-D3GqnxTgQI+vsyH56hX5+jwqdVUhvhbpnPurTwbQOSlSQ8mshhNKcRdrZytTy10qiodDwrcjTnndPEAP6UgCzA==
@@ -5215,28 +5204,28 @@ debug@^4.0.0, debug@^4.1.0, debug@^4.3.1, debug@^4.4.3:
   dependencies:
     ms "^2.1.3"
 
-deck.gl@^9.4.0:
-  version "9.4.0"
-  resolved "https://registry.yarnpkg.com/deck.gl/-/deck.gl-9.4.0.tgz#09a5fda53d6a31ca61cbded55cb599bf2faad545"
-  integrity sha512-8q5R1CwUNZUYTZ41BC8l6avRvLIEzT9uceh0PHc6Me74dLlpBvYt92pFLpY25i0HFSg9cRiVuidTXFRpmuZbJg==
+deck.gl@^9.4.2:
+  version "9.4.2"
+  resolved "https://registry.yarnpkg.com/deck.gl/-/deck.gl-9.4.2.tgz#c7ff35e903d6ecf94c9699af53380f5501b3ccf6"
+  integrity sha512-63DIvk5URV6AuEvu4jpQSiaiJuf2/ezq8fal29Yf7v/Mk79Srjmwelcn1KvWOej+9uxgfWl4EgULXQAj3vdJ9A==
   dependencies:
-    "@deck.gl/aggregation-layers" "9.4.0"
-    "@deck.gl/arcgis" "9.4.0"
-    "@deck.gl/carto" "9.4.0"
-    "@deck.gl/core" "9.4.0"
-    "@deck.gl/extensions" "9.4.0"
-    "@deck.gl/geo-layers" "9.4.0"
-    "@deck.gl/google-maps" "9.4.0"
-    "@deck.gl/json" "9.4.0"
-    "@deck.gl/layers" "9.4.0"
-    "@deck.gl/mapbox" "9.4.0"
-    "@deck.gl/maplibre" "9.4.0"
-    "@deck.gl/mesh-layers" "9.4.0"
-    "@deck.gl/react" "9.4.0"
-    "@deck.gl/widgets" "9.4.0"
+    "@deck.gl/aggregation-layers" "9.4.2"
+    "@deck.gl/arcgis" "9.4.2"
+    "@deck.gl/carto" "9.4.2"
+    "@deck.gl/core" "9.4.2"
+    "@deck.gl/extensions" "9.4.2"
+    "@deck.gl/geo-layers" "9.4.2"
+    "@deck.gl/google-maps" "9.4.2"
+    "@deck.gl/json" "9.4.2"
+    "@deck.gl/layers" "9.4.2"
+    "@deck.gl/mapbox" "9.4.2"
+    "@deck.gl/maplibre" "9.4.2"
+    "@deck.gl/mesh-layers" "9.4.2"
+    "@deck.gl/react" "9.4.2"
+    "@deck.gl/widgets" "9.4.2"
     "@loaders.gl/core" "^4.4.3"
-    "@luma.gl/core" "^9.4.0"
-    "@luma.gl/engine" "^9.4.0"
+    "@luma.gl/core" "^9.4.2"
+    "@luma.gl/engine" "^9.4.2"
 
 decode-named-character-reference@^1.0.0:
   version "1.3.0"
