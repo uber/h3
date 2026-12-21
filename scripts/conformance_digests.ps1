@@ -88,7 +88,7 @@ $rows = foreach ($res in 0..$MaxRes) {
         $digest = Get-StreamDigest '--digest-text', $stream, $res
         "`"$stream`":`"$digest`""
     }
-    "{`"res`":$res,`"count`":$count,`"digests`":{$($digests -join ',')}}"
+    "{`"res`":$res,`"count`":$count,`"sha256`":{$($digests -join ',')}}"
 }
 Write-Rows 'resolutions.jsonl' $rows
 
@@ -99,6 +99,6 @@ $rows = foreach ($count in $patternCounts) {
     }
     $arguments += '--pattern-text', $count
     $digest = Get-StreamDigest $arguments
-    "{`"count`":$count,`"digests`":{`"validity`":`"$digest`"}}"
+    "{`"count`":$count,`"sha256`":{`"validity`":`"$digest`"}}"
 }
 Write-Rows 'patterns.jsonl' $rows

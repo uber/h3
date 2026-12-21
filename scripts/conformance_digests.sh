@@ -49,7 +49,7 @@ mkdir -p "$out"
 
 for res in $(seq 0 "$maxRes"); do
     count=$("$generator" --digest-text cells "$res" | wc -l | tr -d ' ')
-    row="{\"res\":$res,\"count\":$count,\"digests\":{"
+    row="{\"res\":$res,\"count\":$count,\"sha256\":{"
     sep=
     for stream in $streams; do
         if [ "$stream" = polygons ] && [ "$res" -gt "$polygonsMaxRes" ]; then
@@ -64,5 +64,5 @@ done >"$out/resolutions.jsonl"
 
 for count in $patternCounts; do
     digest=$("$generator" ${seed:+-s "$seed"} --pattern-text "$count" | sha256)
-    echo "{\"count\":$count,\"digests\":{\"validity\":\"$digest\"}}"
+    echo "{\"count\":$count,\"sha256\":{\"validity\":\"$digest\"}}"
 done >"$out/patterns.jsonl"
