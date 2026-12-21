@@ -7316,10 +7316,10 @@ magic-string@^0.25.2:
   dependencies:
     sourcemap-codec "^1.4.8"
 
-mapbox-gl@^3.31.0:
-  version "3.31.0"
-  resolved "https://registry.yarnpkg.com/mapbox-gl/-/mapbox-gl-3.31.0.tgz#15fc2e59c8231cab242680f106a379504600a5d0"
-  integrity sha512-7i25NyCPW5jnqsqJq3irgBBEoVTJgfZqTJJS446Q3ZuxyAb5Om75UIcxYIo38oz9eDswnBXr0riz+M/C8V7g3Q==
+mapbox-gl@^3.37.1:
+  version "3.37.1"
+  resolved "https://registry.yarnpkg.com/mapbox-gl/-/mapbox-gl-3.37.1.tgz#940a53f31983dcab9cc5fa3903e662543aac4b54"
+  integrity sha512-C/Xil82aedkUNJve/VMZXCD4m0DvZ2Oi3l3qrok6i+5C2sUAvQtv20wVPmS80JZBN05BQWFEYvCgQ/95M0tmIQ==
 
 mark.js@^8.11.1:
   version "8.11.1"
