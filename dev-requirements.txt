@@ -6,4 +6,4 @@
 # Dependabot opens a pull request when a new version is released. If the new
 # clang-format changes the formatting, run `make format` and add the result to
 # that pull request.
-clang-format==23.1.5
+clang-format==23.1.8
