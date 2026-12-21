@@ -255,13 +255,7 @@ void iterStepChild(IterCellsChildren *it) {
 
     _incrementResDigit(it, childRes);
 
-    for (int i = childRes; i >= it->_parentRes; i--) {
-        if (i == it->_parentRes) {
-            // if we're modifying the parent resolution digit, then we're done
-            *it = _null_iter();
-            return;
-        }
-
+    for (int i = childRes; i > it->_parentRes; i--) {
         // PENTAGON_SKIPPED_DIGIT == 1
         if (i == it->_skipDigit &&
             _getResDigit(it, i) == PENTAGON_SKIPPED_DIGIT) {
@@ -281,9 +275,12 @@ void iterStepChild(IterCellsChildren *it) {
             _incrementResDigit(
                 it, i);  // zeros out it[i] and increments it[i-1] by 1
         } else {
-            break;
+            return;
         }
     }
+
+    // if we're modifying the parent resolution digit, then we're done
+    *it = _null_iter();
 }
 
 // create iterator for children of base cell at given resolution
