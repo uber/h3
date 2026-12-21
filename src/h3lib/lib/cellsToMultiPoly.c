@@ -349,7 +349,7 @@ static H3Error createSortableLoop(Arc *arc, SortableLoop *sloop) {
     do {
         H3Error err = H3_EXPORT(directedEdgeToBoundary)(arc->id, &gb);
         if (NEVER(err)) {
-            free(verts);
+            H3_MEMORY(free)(verts);
             return err;
         }
 
