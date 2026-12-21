@@ -26,7 +26,7 @@
     "global": "^4.4.0",
     "h3-js": "4.5.0",
     "h3-jsv3": "npm:h3-js@^3.7.1",
-    "mapbox-gl": "^3.31.0",
+    "mapbox-gl": "^3.37.1",
     "prettier": "^3.10.3",
     "react": "^18.0.0",
     "react-dom": "^18.0.0",
