@@ -223,6 +223,39 @@ SUITE(h3Memory) {
         free(sunnyvaleExpanded);
     }
 
+    TEST(compactCells_duplicates) {
+        // Duplicates that are not rejected
+        const int k = 9;
+        int64_t numCells;
+        t_assertSuccess(H3_EXPORT(maxGridDiskSize)(k, &numCells));
+        H3Index *cells = calloc(numCells, sizeof(H3Index));
+        t_assertSuccess(H3_EXPORT(gridDisk)(sunnyvale, k, cells));
+        // The last two cells are in the outer ring
+        cells[numCells - 1] = cells[numCells - 2];
+        H3Index *compacted = calloc(numCells, sizeof(H3Index));
+
+        // Let each allocation fail in turn
+        int permitted = 0;
+        H3Error err;
+        do {
+            resetMemoryCounters(permitted);
+            failAlloc = permitted == 0;
+            err = H3_EXPORT(compactCells)(cells, compacted, numCells);
+            if (err) {
+                t_assert(err == E_MEMORY_ALLOC, "allocation failed");
+                t_assert(actualAllocCalls == permitted + 1,
+                         "no allocation after the one that failed");
+                t_assert(actualFreeCalls == permitted, "all memory is freed");
+            }
+            permitted++;
+        } while (err);
+        t_assert(permitted > 1, "at least one allocation failed");
+        t_assert(actualFreeCalls == actualAllocCalls, "all memory is freed");
+
+        free(compacted);
+        free(cells);
+    }
+
     TEST(polygonToCells) {
         sfGeoPolygon.geoloop = sfGeoLoop;
         sfGeoPolygon.numHoles = 0;

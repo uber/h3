@@ -28,6 +28,80 @@ H3Index uncompactable[] = {0x89283470803ffff, 0x8928347081bffff,
 H3Index uncompactableWithZero[] = {0x89283470803ffff, 0x8928347081bffff, 0,
                                    0x8928347080bffff};
 
+static int compareCells(const void *a, const void *b) {
+    const H3Index x = *(const H3Index *)a;
+    const H3Index y = *(const H3Index *)b;
+    return (x > y) - (x < y);
+}
+
+/** Shuffles cells the same way each time. */
+static void shuffleCells(H3Index *cells, int64_t numCells) {
+    uint64_t state = 1;
+    for (int64_t i = numCells - 1; i > 0; i--) {
+        state = state * UINT64_C(6364136223846793005) + 1442695040888963407;
+        const int64_t j = (int64_t)((state >> 33) % (uint64_t)(i + 1));
+        const H3Index cell = cells[i];
+        cells[i] = cells[j];
+        cells[j] = cell;
+    }
+}
+
+/**
+ * Asserts that the children at `res` of some cells compact to these cells, in
+ * the order of `uncompactCells` and shuffled.
+ */
+static void assertCompactsBack(H3Index *cells, int64_t numCells, int res) {
+    int64_t numChildren;
+    t_assertSuccess(
+        H3_EXPORT(uncompactCellsSize)(cells, numCells, res, &numChildren));
+    H3Index *children = calloc(numChildren, sizeof(H3Index));
+    t_assertSuccess(
+        H3_EXPORT(uncompactCells)(cells, numCells, children, numChildren, res));
+    qsort(cells, numCells, sizeof(H3Index), compareCells);
+    for (int shuffled = 0; shuffled < 2; shuffled++) {
+        if (shuffled) shuffleCells(children, numChildren);
+        H3Index *out = calloc(numChildren, sizeof(H3Index));
+        t_assertSuccess(H3_EXPORT(compactCells)(children, out, numChildren));
+        for (int64_t i = numCells; i < numChildren; i++) {
+            t_assert(out[i] == H3_NULL, "no more cells than expected");
+        }
+        qsort(out, numCells, sizeof(H3Index), compareCells);
+        t_assert(memcmp(out, cells, numCells * sizeof(H3Index)) == 0,
+                 "got the expected cells");
+        free(out);
+    }
+    free(children);
+}
+
+/** Asserts that cells of which none can be compacted are returned in order. */
+static void assertUnchanged(const H3Index *cells, int64_t numCells) {
+    H3Index *out = calloc(numCells, sizeof(H3Index));
+    t_assertSuccess(H3_EXPORT(compactCells)(cells, out, numCells));
+    int64_t numOut = 0;
+    for (int64_t i = 0; i < numCells; i++) {
+        if (cells[i] != H3_NULL) {
+            t_assert(out[numOut] == cells[i], "cell is returned in order");
+            numOut++;
+        }
+    }
+    for (int64_t i = numOut; i < numCells; i++) {
+        t_assert(out[i] == H3_NULL, "no other cells are returned");
+    }
+    free(out);
+}
+
+/** The center children at `res` of the cells within `k` of a cell. */
+static H3Index *centerChildrenOfDisk(H3Index origin, int k, int res,
+                                     int64_t *numCells) {
+    t_assertSuccess(H3_EXPORT(maxGridDiskSize)(k, numCells));
+    H3Index *cells = calloc(*numCells, sizeof(H3Index));
+    t_assertSuccess(H3_EXPORT(gridDisk)(origin, k, cells));
+    for (int64_t i = 0; i < *numCells; i++) {
+        t_assertSuccess(H3_EXPORT(cellToCenterChild)(cells[i], res, &cells[i]));
+    }
+    return cells;
+}
+
 SUITE(compactCells) {
     TEST(roundtrip) {
         int k = 9;
@@ -499,6 +573,199 @@ SUITE(compactCells) {
         for (int i = 1; i < numHex; i++) {
             t_assert(output[i] == 0, "output contains nulls");
         }
+    }
+
+    TEST(compactCells_manyCells) {
+        // 117,649 cells
+        H3Index hexagon;
+        t_assertSuccess(H3_EXPORT(cellToParent)(sunnyvale, 3, &hexagon));
+        assertCompactsBack(&hexagon, 1, 9);
+
+        H3Index pentagons[12];
+        t_assertSuccess(H3_EXPORT(getPentagons)(3, pentagons));
+        assertCompactsBack(pentagons, 12, 7);
+    }
+
+    TEST(compactCells_centerChildren) {
+        // Only the coarse digits of these cells differ
+        H3Index origin;
+        t_assertSuccess(H3_EXPORT(cellToParent)(sunnyvale, 7, &origin));
+        for (int res = 9; res <= MAX_H3_RES; res += 2) {
+            int64_t numCells;
+            H3Index *cells = centerChildrenOfDisk(origin, 60, res, &numCells);
+            assertUnchanged(cells, numCells);
+            free(cells);
+        }
+    }
+
+    TEST(compactCells_sparseSiblings) {
+        // Full sets of siblings that are far apart
+        H3Index origin;
+        t_assertSuccess(H3_EXPORT(cellToParent)(sunnyvale, 7, &origin));
+        int64_t numParents;
+        H3Index *parents = centerChildrenOfDisk(origin, 5, 14, &numParents);
+        assertCompactsBack(parents, numParents, 15);
+
+        // Each set with one of its cells repeated
+        const int64_t numCells = numParents * 7 + 1;
+        H3Index *cells = calloc(numCells, sizeof(H3Index));
+        H3Index *out = calloc(numCells, sizeof(H3Index));
+        t_assertSuccess(H3_EXPORT(uncompactCells)(parents, numParents, cells,
+                                                  numCells, 15));
+        for (int64_t i = 0; i < numCells - 1; i += 7) {
+            cells[numCells - 1] = cells[i];
+            t_assert(H3_EXPORT(compactCells)(cells, out, numCells) ==
+                         E_DUPLICATE_INPUT,
+                     "duplicate is rejected");
+        }
+        free(parents);
+        free(cells);
+        free(out);
+    }
+
+    TEST(compactCells_mixedResolutions) {
+        int64_t numCells;
+        t_assertSuccess(H3_EXPORT(maxGridDiskSize)(10, &numCells));
+        H3Index *cells = calloc(numCells, sizeof(H3Index));
+        H3Index *out = calloc(numCells, sizeof(H3Index));
+        t_assertSuccess(H3_EXPORT(gridDisk)(sunnyvale, 10, cells));
+        t_assertSuccess(H3_EXPORT(cellToParent)(cells[numCells - 1], 7,
+                                                &cells[numCells - 1]));
+        t_assert(
+            H3_EXPORT(compactCells)(cells, out, numCells) == E_RES_MISMATCH,
+            "coarser cell is rejected");
+        free(cells);
+        free(out);
+    }
+
+    TEST(compactCells_duplicateSparse) {
+        // Like compactCells_duplicateIgnored, this asserts existing behavior
+        H3Index origin;
+        t_assertSuccess(H3_EXPORT(cellToParent)(sunnyvale, 7, &origin));
+        int64_t numCells;
+        H3Index *cells = centerChildrenOfDisk(origin, 10, 15, &numCells);
+        cells[numCells - 1] = cells[1];
+        assertUnchanged(cells, numCells);
+        free(cells);
+    }
+
+    TEST(compactCells_duplicateIgnoredToRes0) {
+        const int64_t numRes0 = 122;
+        const int64_t numRes1 = 842;
+        H3Index *cells0 = calloc(numRes0, sizeof(H3Index));
+        H3Index *cells1 = calloc(numRes1, sizeof(H3Index));
+        H3Index *out = calloc(numRes1, sizeof(H3Index));
+        t_assertSuccess(H3_EXPORT(getRes0Cells)(cells0));
+        t_assertSuccess(
+            H3_EXPORT(uncompactCells)(cells0, numRes0, cells1, numRes1, 1));
+
+        // Of the first cell's 7 children, leave out two and repeat one
+        cells1[0] = cells1[2];
+        cells1[1] = H3_NULL;
+        t_assertSuccess(H3_EXPORT(compactCells)(cells1, out, numRes1));
+
+        int64_t numOut0 = 0;
+        for (int64_t i = 0; i < numRes1; i++) {
+            if (out[i] != H3_NULL && H3_GET_RESOLUTION(out[i]) == 0) {
+                t_assert(out[i] != cells0[0], "first cell is not covered");
+                numOut0++;
+            }
+        }
+        t_assert(numOut0 == numRes0 - 1, "all other cells are covered");
+        free(cells0);
+        free(cells1);
+        free(out);
+    }
+
+    TEST(compactCells_invalidDigits) {
+        // This asserts existing behavior: such cells are not rejected
+        const int res = 9;
+        H3Index origin;
+        t_assertSuccess(H3_EXPORT(cellToParent)(sunnyvale, 7, &origin));
+        int64_t numCells;
+        H3Index *cells = centerChildrenOfDisk(origin, 2, res, &numCells);
+        for (int r = 1; r <= res; r++) {
+            H3Index invalidDigit = cells[0];
+            H3_SET_INDEX_DIGIT(invalidDigit, r, INVALID_DIGIT);
+            H3Index deletedDigit;
+            setH3Index(&deletedDigit, res, 4, CENTER_DIGIT);
+            H3_SET_INDEX_DIGIT(deletedDigit, r, K_AXES_DIGIT);
+            const H3Index invalid[] = {invalidDigit, deletedDigit};
+            for (int i = 0; i < 2; i++) {
+                t_assert(!H3_EXPORT(isValidCell)(invalid[i]),
+                         "cell is invalid");
+                const H3Index valid = cells[3];
+                cells[3] = invalid[i];
+                assertUnchanged(cells, numCells);
+                cells[3] = valid;
+            }
+        }
+        free(cells);
+    }
+
+    TEST(compactCells_invalidSiblings) {
+        // This asserts existing behavior for errors in a full set of siblings
+        H3Index parents[2];
+        t_assertSuccess(H3_EXPORT(cellToParent)(sunnyvale, 8, &parents[0]));
+        setH3Index(&parents[1], 8, 4, CENTER_DIGIT);
+        const Direction invalidDigits[2] = {INVALID_DIGIT, K_AXES_DIGIT};
+        for (int i = 0; i < 2; i++) {
+            H3Index cells[8] = {0};
+            H3Index out[8] = {0};
+            t_assertSuccess(H3_EXPORT(cellToChildren)(parents[i], 9, cells));
+            t_assertSuccess(H3_EXPORT(compactCells)(cells, out, 8));
+            t_assert(out[0] == parents[i], "siblings are compacted");
+
+            cells[7] = cells[0];
+            H3_SET_INDEX_DIGIT(cells[7], 9, invalidDigits[i]);
+            t_assert(
+                H3_EXPORT(compactCells)(cells, out, 8) == E_DUPLICATE_INPUT,
+                "a child that does not exist is rejected");
+
+            cells[7] = H3_NULL;
+            for (int j = 0; j < 7; j++) {
+                if (cells[j] != H3_NULL) H3_SET_RESERVED_BITS(cells[j], 1);
+            }
+            t_assert(H3_EXPORT(compactCells)(cells, out, 8) == E_CELL_INVALID,
+                     "reserved bits are rejected");
+        }
+    }
+
+    TEST(compactCells_zeros) {
+        // A full set of siblings and other cells, with 0 between them
+        H3Index parent;
+        t_assertSuccess(H3_EXPORT(cellToParent)(sunnyvale, 8, &parent));
+        H3Index cells[20] = {0};
+        t_assertSuccess(H3_EXPORT(cellToChildren)(parent, 9, cells));
+        cells[8] = uncompactable[0];
+        cells[12] = uncompactable[1];
+        cells[19] = uncompactable[2];
+        H3Index out[20] = {0};
+        t_assertSuccess(H3_EXPORT(compactCells)(cells, out, 20));
+        const H3Index expected[20] = {uncompactable[0], uncompactable[1],
+                                      uncompactable[2], parent};
+        t_assert(memcmp(out, expected, sizeof(out)) == 0,
+                 "got the expected cells without 0 between them");
+    }
+
+    TEST(compactCells_keepsOrder) {
+        // The cells that stay at the input's resolution stay in its order
+        int64_t numCells;
+        t_assertSuccess(H3_EXPORT(maxGridDiskSize)(20, &numCells));
+        H3Index *cells = calloc(numCells, sizeof(H3Index));
+        t_assertSuccess(H3_EXPORT(gridDisk)(sunnyvale, 20, cells));
+        shuffleCells(cells, numCells);
+        H3Index *out = calloc(numCells, sizeof(H3Index));
+        t_assertSuccess(H3_EXPORT(compactCells)(cells, out, numCells));
+        int64_t numKept = 0;
+        for (int64_t i = 0; i < numCells; i++) {
+            if (cells[i] == out[numKept]) numKept++;
+        }
+        t_assert(numKept > 0 && numKept < numCells, "some cells are kept");
+        t_assert(H3_GET_RESOLUTION(out[numKept]) == 8,
+                 "coarser cells come after all kept cells");
+        free(cells);
+        free(out);
     }
 
     TEST(uncompactCells_wrongRes) {
