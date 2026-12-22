@@ -324,6 +324,7 @@ set(OTHER_SOURCE_FILES
     src/apps/benchmarks/benchmarkPolygon.c
     src/apps/benchmarks/benchmarkCellsToPolyAlgos.c
     src/apps/benchmarks/benchmarkCellToChildren.c
+    src/apps/benchmarks/benchmarkCompactCells.c
     src/apps/benchmarks/benchmarkGridDiskCells.c
     src/apps/benchmarks/benchmarkGridPathCells.c
     src/apps/benchmarks/benchmarkDirectedEdge.c
@@ -722,6 +723,8 @@ if(BUILD_BENCHMARKS)
                      src/apps/benchmarks/benchmarkCellsToPolyAlgos.c)
     add_h3_benchmark(benchmarkCellToChildren
                      src/apps/benchmarks/benchmarkCellToChildren.c)
+    add_h3_benchmark(benchmarkCompactCells
+                     src/apps/benchmarks/benchmarkCompactCells.c)
     add_h3_benchmark(benchmarkPolygonToCells
                      src/apps/benchmarks/benchmarkPolygonToCells.c)
     add_h3_benchmark(benchmarkPolygonToCellsExperimental

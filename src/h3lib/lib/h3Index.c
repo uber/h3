@@ -543,18 +543,12 @@ H3Error H3_EXPORT(cellToCenterChild)(H3Index h, int childRes, H3Index *child) {
 }
 
 /**
- * compactCells takes a set of hexagons all at the same resolution and
- * compresses them by pruning full child branches to the parent level. This is
- * also done for all parents recursively to get the minimum number of hex
- * addresses that perfectly cover the defined space.
- * @param h3Set Set of hexagons
- * @param compactedSet The output array of compressed hexagons (preallocated)
- * @param numHexes The size of the input and output arrays (possible that no
- * contiguous regions exist in the set at all and no compression possible)
- * @return an error code on bad input data
+ * Does what `compactCells` does for any input, by counting the children of each
+ * parent. `compactCells` uses it for input with duplicates or invalid cells.
  */
-H3Error H3_EXPORT(compactCells)(const H3Index *h3Set, H3Index *compactedSet,
-                                const int64_t numHexes) {
+static H3Error _compactCellsByCounting(const H3Index *h3Set,
+                                       H3Index *compactedSet,
+                                       const int64_t numHexes) {
     if (numHexes == 0) {
         return E_SUCCESS;
     }
@@ -760,6 +754,197 @@ H3Error H3_EXPORT(compactCells)(const H3Index *h3Set, H3Index *compactedSet,
     H3_MEMORY(free)(remainingHexes);
     H3_MEMORY(free)(hashSetArray);
     return E_SUCCESS;
+}
+
+/**
+ * 64 cells of one resolution that differ only in their two finest digits: 8
+ * sets of siblings.
+ */
+typedef struct {
+    uint64_t key;       // The cells' index without these digits, or 0 if unused
+    uint64_t children;  // Bit 8 * i + j is for the cell with digits i and j
+} SiblingBlock;
+
+/**
+ * Finds the block with a key, or the unused block to put it in.
+ *
+ * The first place to look depends on the key's finest digits, so that blocks of
+ * a dense area don't collide. The others come from a hash.
+ *
+ * @param numBlocks A power of 2
+ */
+static inline SiblingBlock *_findSiblingBlock(SiblingBlock *blocks,
+                                              int64_t numBlocks, uint64_t key) {
+    const uint64_t mask = (uint64_t)numBlocks - 1;
+    uint64_t i = key & mask;
+    if (blocks[i].key != key && blocks[i].key != 0) {
+        i = (key * UINT64_C(0x9E3779B97F4A7C15)) >> 32 & mask;
+        while (blocks[i].key != key && blocks[i].key != 0) {
+            i = (i + 1) & mask;
+        }
+    }
+    return &blocks[i];
+}
+
+typedef enum { BLOCKS_FILLED, BLOCKS_TOO_FEW, BLOCKS_BAD_INPUT } FillResult;
+
+/**
+ * Sets the bits of all cells, unless more than 3/4 of the blocks are needed, or
+ * a cell is a duplicate or has another resolution.
+ */
+static FillResult _fillSiblingBlocks(const H3Index *cells, int64_t numCells,
+                                     int res, SiblingBlock *blocks,
+                                     int64_t numBlocks) {
+    const int shift = (MAX_H3_RES - res) * H3_PER_DIGIT_OFFSET;
+    const uint64_t unusedDigits = (UINT64_C(1) << shift) - 1;
+    int64_t numFree = numBlocks / 4 * 3;
+    for (int64_t i = 0; i < numCells; i++) {
+        if (cells[i] == H3_NULL) continue;
+        if (H3_GET_RESOLUTION(cells[i]) != res ||
+            (cells[i] & unusedDigits) != unusedDigits) {
+            return BLOCKS_BAD_INPUT;
+        }
+        const uint64_t digits = cells[i] >> shift;
+        const uint64_t bit = UINT64_C(1) << (digits & 63);
+        SiblingBlock *block = _findSiblingBlock(blocks, numBlocks, digits >> 6);
+        if (block->key == 0) {
+            if (numFree-- == 0) return BLOCKS_TOO_FEW;
+            block->key = digits >> 6;
+        }
+        if (block->children & bit) return BLOCKS_BAD_INPUT;
+        block->children |= bit;
+    }
+    return BLOCKS_FILLED;
+}
+
+/**
+ * Puts cells into new blocks.
+ *
+ * @param numBlocks Set to the number of blocks
+ * @param isBadInput Set to whether a cell is a duplicate or has another
+ * resolution
+ * @return The blocks to free, or NULL if out of memory
+ */
+static SiblingBlock *_newSiblingBlocks(const H3Index *cells, int64_t numCells,
+                                       int res, int64_t *numBlocks,
+                                       bool *isBadInput) {
+    // A block holds up to 49 cells, so this is enough for dense areas.
+    *numBlocks = 16;
+    while (*numBlocks < numCells / 16) *numBlocks *= 2;
+    while (true) {
+        SiblingBlock *blocks =
+            H3_MEMORY(calloc)(*numBlocks, sizeof(SiblingBlock));
+        if (!blocks) return NULL;
+        const FillResult result =
+            _fillSiblingBlocks(cells, numCells, res, blocks, *numBlocks);
+        if (result != BLOCKS_TOO_FEW) {
+            *isBadInput = result == BLOCKS_BAD_INPUT;
+            return blocks;
+        }
+        H3_MEMORY(free)(blocks);
+        *numBlocks *= 4;
+    }
+}
+
+/**
+ * Lists the parents whose children are all in the blocks, and removes these
+ * children.
+ *
+ * @return Whether all cells in the blocks are valid
+ */
+static bool _takeFullParents(SiblingBlock *blocks, int64_t numBlocks,
+                             int parentRes, H3Index *parents,
+                             int64_t *numParents) {
+    const int shift = (MAX_H3_RES - parentRes) * H3_PER_DIGIT_OFFSET;
+    for (int64_t i = 0; i < numBlocks; i++) {
+        for (int digit = 0; digit < 8 && blocks[i].children >> (8 * digit);
+             digit++) {
+            const uint64_t children = blocks[i].children >> (8 * digit) & 0xff;
+            if (children == 0) continue;
+            H3Index parent = (blocks[i].key << 3 | (uint64_t)digit) << shift |
+                             ((UINT64_C(1) << shift) - 1);
+            H3_SET_RESOLUTION(parent, parentRes);
+            const uint64_t deleted =
+                H3_EXPORT(isPentagon)(parent) ? UINT64_C(1) << K_AXES_DIGIT : 0;
+            if (!H3_EXPORT(isValidCell)(parent) ||
+                children & (deleted | UINT64_C(1) << INVALID_DIGIT)) {
+                return false;
+            }
+            if ((children | deleted) == 0x7f) {
+                parents[(*numParents)++] = parent;
+                blocks[i].children ^= children << (8 * digit);
+            }
+        }
+    }
+    return true;
+}
+
+/**
+ * compactCells takes a set of hexagons all at the same resolution and
+ * compresses them by pruning full child branches to the parent level. This is
+ * also done for all parents recursively to get the minimum number of hex
+ * addresses that perfectly cover the defined space.
+ * @param h3Set Set of hexagons
+ * @param compactedSet The output array of compressed hexagons (preallocated)
+ * @param numHexes The size of the input and output arrays (possible that no
+ * contiguous regions exist in the set at all and no compression possible)
+ * @return an error code on bad input data
+ */
+H3Error H3_EXPORT(compactCells)(const H3Index *h3Set, H3Index *compactedSet,
+                                const int64_t numHexes) {
+    // At least 6 cells are needed for a parent.
+    if (numHexes < 6 || H3_GET_RESOLUTION(h3Set[0]) == 0) {
+        return _compactCellsByCounting(h3Set, compactedSet, numHexes);
+    }
+    H3Error err = E_SUCCESS;
+    const H3Index *cells = h3Set;
+    int64_t numCells = numHexes;
+    H3Index *previousParents = NULL;  // Same as cells, after the first round
+    for (int res = H3_GET_RESOLUTION(h3Set[0]); res > 0 && numCells >= 6;
+         res--) {
+        int64_t numBlocks;
+        bool isBadInput;
+        SiblingBlock *blocks =
+            _newSiblingBlocks(cells, numCells, res, &numBlocks, &isBadInput);
+        if (!blocks) {
+            err = E_MEMORY_ALLOC;
+            break;
+        }
+        H3Index *parents = H3_MEMORY(malloc)(numCells / 6 * sizeof(H3Index));
+        if (!parents) {
+            H3_MEMORY(free)(blocks);
+            err = E_MEMORY_ALLOC;
+            break;
+        }
+        int64_t numParents = 0;
+        if (isBadInput || !_takeFullParents(blocks, numBlocks, res - 1, parents,
+                                            &numParents)) {
+            // Only possible in the first round, so there is no output yet.
+            H3_MEMORY(free)(blocks);
+            H3_MEMORY(free)(parents);
+            return _compactCellsByCounting(h3Set, compactedSet, numHexes);
+        }
+
+        // The cells that are left in the blocks are part of the result.
+        const int shift = (MAX_H3_RES - res) * H3_PER_DIGIT_OFFSET;
+        for (int64_t i = 0; i < numCells; i++) {
+            if (cells[i] == H3_NULL) continue;
+            const uint64_t digits = cells[i] >> shift;
+            const SiblingBlock *block =
+                _findSiblingBlock(blocks, numBlocks, digits >> 6);
+            if (block->children >> (digits & 63) & 1) {
+                *compactedSet++ = cells[i];
+            }
+        }
+        H3_MEMORY(free)(blocks);
+        if (previousParents) H3_MEMORY(free)(previousParents);
+        previousParents = parents;
+        cells = parents;
+        numCells = numParents;
+    }
+    if (!err) memcpy(compactedSet, cells, numCells * sizeof(H3Index));
+    if (previousParents) H3_MEMORY(free)(previousParents);
+    return err;
 }
 
 /**

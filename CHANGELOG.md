@@ -9,6 +9,9 @@ The public API of this library consists of the functions declared in file
 ### Added
 - Added `edgeToVertexes` to H3 CLI. (#1324)
 
+### Changed
+- `compactCells` is faster, and no longer takes quadratic time for inputs such as 4096 cells that are far apart. It returns the same cells and errors as before, but cells coarser than the input's resolution may be in a different order. (#1379)
+
 ### Fixed
 - `areNeighborCells` returns `E_CELL_INVALID` for more invalid cells that share a parent with the other cell, including at resolution 1, rather than reporting them as neighbors. (#1330, #1331)
 - Fixed signed overflow of the output index in `gridDiskDistancesUnsafe` (and so `gridDisk`) for `k >= 26755`, where `maxGridDiskSize(k)` exceeds `INT32_MAX`. The output indexes in `gridRingUnsafe` and `gridRing` are now 64 bit as well (#1270)
