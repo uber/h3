@@ -51,6 +51,17 @@ SUITE(coordIjkInternal) {
         t_assert(_ijkMatches(&ijk, &i), "Invalid neighbor is self");
     }
 
+    TEST(_roundDiv7) {
+        for (int n = -10000; n <= 10000; n++) {
+            t_assert(_roundDiv7(n) == (int)lround(n * M_ONESEVENTH),
+                     "matches floating point rounding");
+        }
+        t_assert(_roundDiv7(INT32_MAX - 3) == 306783378,
+                 "matches at the largest supported input");
+        t_assert(_roundDiv7(-(INT32_MAX - 3)) == -306783378,
+                 "matches at the smallest tested input");
+    }
+
     TEST(_upAp7Checked) {
         CoordIJK ijk;
 
