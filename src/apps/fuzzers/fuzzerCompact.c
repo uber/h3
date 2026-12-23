@@ -18,6 +18,7 @@
  */
 
 #include "aflHarness.h"
+#include "h3Index.h"
 #include "h3api.h"
 #include "utility.h"
 
@@ -37,6 +38,27 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     H3Index *compacted = calloc(inputSize, sizeof(H3Index));
     H3_EXPORT(compactCells)(input, compacted, inputSize);
     free(compacted);
+
+    // fuzz compactCells with cells of one resolution that are close to each
+    // other, since other input is rejected or has nothing to compact
+    H3Index *closeCells = calloc(inputSize, sizeof(H3Index));
+    const int closeRes = res % (MAX_H3_RES + 1);
+    const int unusedBits = (MAX_H3_RES - closeRes) * H3_PER_DIGIT_OFFSET;
+    const uint64_t unused = (UINT64_C(1) << unusedBits) - 1;
+    for (size_t i = 0; i < inputSize; i++) {
+        // The first index, with other values for the 4 finest digits
+        const uint64_t digits = (input[i] & 07777) << unusedBits;
+        H3Index cell = (input[0] ^ digits) | unused;
+        H3_SET_HIGH_BIT(cell, 0);
+        H3_SET_MODE(cell, H3_CELL_MODE);
+        H3_SET_RESERVED_BITS(cell, 0);
+        H3_SET_RESOLUTION(cell, closeRes);
+        closeCells[i] = cell;
+    }
+    compacted = calloc(inputSize, sizeof(H3Index));
+    H3_EXPORT(compactCells)(closeCells, compacted, inputSize);
+    free(compacted);
+    free(closeCells);
 
     // fuzz uncompactCells using the original input
     int64_t uncompactedSize;
