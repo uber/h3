@@ -375,16 +375,33 @@ SUITE(polygonToCells) {
     }
 
     TEST(polygonToCells_polarBand) {
-        // Exercise a misestimation in bboxHexEstimate
         int64_t numHexagons;
         t_assertSuccess(H3_EXPORT(maxPolygonToCellsSize)(&polarBandGeoPolygon,
-                                                         9, 0, &numHexagons));
+                                                         4, 0, &numHexagons));
         H3Index *hexagons = calloc(numHexagons, sizeof(H3Index));
+        t_assertSuccess(
+            H3_EXPORT(polygonToCells)(&polarBandGeoPolygon, 4, 0, hexagons));
+        t_assert(countNonNullIndexes(hexagons, numHexagons) == 251,
+                 "all cell centers in the northern latitude band");
+        free(hexagons);
+    }
 
-        t_assert(H3_EXPORT(polygonToCells)(&polarBandGeoPolygon, 9, 0,
-                                           hexagons) == E_FAILED,
-                 "polar band mis-estimates the number of cells");
-
+    TEST(polygonToCells_widePolarBand) {
+        // This bounding box covers 240 degrees of longitude (#521).
+        LatLng verts[] = {{-74, -120}, {-74, 0}, {-74, 120},
+                          {-84, 120},  {-84, 0}, {-84, -120}};
+        for (int i = 0; i < 6; i++) {
+            verts[i].lat = H3_EXPORT(degsToRads)(verts[i].lat);
+            verts[i].lng = H3_EXPORT(degsToRads)(verts[i].lng);
+        }
+        GeoPolygon polygon = {.geoloop = {.numVerts = 6, .verts = verts}};
+        int64_t numHexagons;
+        t_assertSuccess(
+            H3_EXPORT(maxPolygonToCellsSize)(&polygon, 2, 0, &numHexagons));
+        H3Index *hexagons = calloc(numHexagons, sizeof(H3Index));
+        t_assertSuccess(H3_EXPORT(polygonToCells)(&polygon, 2, 0, hexagons));
+        t_assert(countNonNullIndexes(hexagons, numHexagons) == 62,
+                 "all cell centers in the southern latitude band");
         free(hexagons);
     }
 
