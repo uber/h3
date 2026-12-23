@@ -18,6 +18,14 @@ yarn start
 
 You will then be able to open http://localhost:3000 in your browser.
 
+To display the map in the H3 Explorer on the homepage, get a public access
+token (starting with `pk.`) from your [Mapbox account](https://account.mapbox.com/access-tokens/).
+Start the development server with the `MapboxAccessToken` environment variable:
+
+```sh
+MapboxAccessToken='pk.your-public-token' yarn start
+```
+
 You can also test a production-ready build with:
 
 ```
