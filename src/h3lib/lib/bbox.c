@@ -234,10 +234,21 @@ H3Error bboxHexEstimate(const BBox *bbox, int res, int64_t *out) {
     // Derived constant based on: https://math.stackexchange.com/a/1921940
     // Clamped to 3 as higher values tend to rapidly drag the estimate to zero.
     double a = d * d / fmin(3.0, ratio);
+    // A great-circle diagonal can cut across a wide latitude band. Bound
+    // its area estimate below by the spherical area of the bounding box:
+    // R^2 * longitude width * (sin(north) - sin(south)).
+    double stripScale = EARTH_RADIUS_KM * EARTH_RADIUS_KM * bboxWidthRads(bbox);
+    if (a < stripScale * latDiff) {
+        // The half-angle form stays accurate for thin bands near a pole.
+        double sinLatDiff =
+            2 * sin(latDiff / 2) * cos((bbox->north + bbox->south) / 2);
+        a = fmax(a, stripScale * sinLatDiff);
+    }
 
     // Divide the two to get an estimate of the number of hexagons needed
     double estimateDouble = ceil(a / pentagonAreaKm2);
-    if (!isfinite(estimateDouble)) {
+    // 2^63 is exactly representable as a double; INT64_MAX rounds up to it.
+    if (!(estimateDouble >= 0 && estimateDouble < 0x1p63)) {
         return E_FAILED;
     }
     int64_t estimate = (int64_t)estimateDouble;

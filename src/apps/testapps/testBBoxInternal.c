@@ -396,6 +396,15 @@ SUITE(BBoxInternal) {
         t_assert(numHexagons == 1, "tiny bbox estimates at least one cell");
     }
 
+    TEST(bboxHexEstimate_unrepresentableSize) {
+        // A finite, unwrapped longitude span can exceed the integer cell count.
+        BBox bbox = {.north = 1, .south = -1, .east = 60000, .west = 0};
+        int64_t estimate = 17;
+        t_assert(bboxHexEstimate(&bbox, 15, &estimate) == E_FAILED,
+                 "a finite estimate beyond the integer range is rejected");
+        t_assert(estimate == 17, "a failed estimate leaves the output alone");
+    }
+
     TEST(bboxHexEstimate_ratio) {
         BBox bbox1 = {0.82294, 0.82273, 0.131671, 0.131668};
         BBox bbox2 = {0.131671, 0.131668, 0.82294, 0.82273};

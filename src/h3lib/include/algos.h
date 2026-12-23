@@ -41,6 +41,11 @@ H3Error _getEdgeHexagons(const GeoLoop *geoloop, int64_t numHexagons, int res,
                          int64_t *numSearchHexes, H3Index *search,
                          H3Index *found);
 
+// Fill at most numHexagons slots; the caller owns the bounds and output.
+H3Error _polygonToCellsWithCapacity(const GeoPolygon *geoPolygon, int res,
+                                    const BBox *bboxes, int64_t numHexagons,
+                                    H3Index *out);
+
 // The safe gridDiskDistances algorithm.
 H3Error _gridDiskDistancesInternal(H3Index origin, int k, H3Index *out,
                                    int *distances, int64_t maxIdx, int curK);
