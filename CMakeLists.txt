@@ -300,6 +300,8 @@ set(OTHER_SOURCE_FILES
     src/apps/testapps/testConformanceVertexes.c
     src/apps/testapps/testConformanceFloatsEdges.c
     src/apps/testapps/testConformanceFloatsVertexes.c
+    src/apps/testapps/testConformanceFloatsDistances.c
+    src/apps/testapps/testConformanceFloatsResolutions.c
     src/apps/testapps/testConformanceManifest.c
     src/apps/testapps/mkConformance.c
     src/apps/miscapps/cellToBoundaryHier.c
