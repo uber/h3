@@ -247,7 +247,8 @@ H3Error bboxHexEstimate(const BBox *bbox, int res, int64_t *out) {
 
     // Divide the two to get an estimate of the number of hexagons needed
     double estimateDouble = ceil(a / pentagonAreaKm2);
-    if (!isfinite(estimateDouble)) {
+    // 2^63 is exactly representable as a double; INT64_MAX rounds up to it.
+    if (!(estimateDouble >= 0 && estimateDouble < 0x1p63)) {
         return E_FAILED;
     }
     int64_t estimate = (int64_t)estimateDouble;
