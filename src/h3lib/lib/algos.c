@@ -1036,23 +1036,27 @@ H3Error H3_EXPORT(polygonToCells)(const GeoPolygon *geoPolygon, int res,
     }
     bboxesFromGeoPolygon(geoPolygon, bboxes);
 
-    // Get the estimated number of hexagons and allocate some temporary memory
-    // for the hexagons
     int64_t numHexagons;
-    H3Error numHexagonsError =
+    H3Error err =
         H3_EXPORT(maxPolygonToCellsSize)(geoPolygon, res, flags, &numHexagons);
-    if (numHexagonsError) {
-        H3_MEMORY(free)(bboxes);
-        return numHexagonsError;
+    if (!err) {
+        err = _polygonToCellsWithCapacity(geoPolygon, res, bboxes, numHexagons,
+                                          out);
     }
+    H3_MEMORY(free)(bboxes);
+    return err;
+}
+
+// Fill a zeroed table of the given capacity using the polygon's bounding boxes.
+H3Error _polygonToCellsWithCapacity(const GeoPolygon *geoPolygon, int res,
+                                    const BBox *bboxes, int64_t numHexagons,
+                                    H3Index *out) {
     H3Index *search = H3_MEMORY(calloc)(numHexagons, sizeof(H3Index));
     if (!search) {
-        H3_MEMORY(free)(bboxes);
         return E_MEMORY_ALLOC;
     }
     H3Index *found = H3_MEMORY(calloc)(numHexagons, sizeof(H3Index));
     if (!found) {
-        H3_MEMORY(free)(bboxes);
         H3_MEMORY(free)(search);
         return E_MEMORY_ALLOC;
     }
@@ -1074,7 +1078,6 @@ H3Error H3_EXPORT(polygonToCells)(const GeoPolygon *geoPolygon, int res,
     if (edgeHexError) {
         H3_MEMORY(free)(search);
         H3_MEMORY(free)(found);
-        H3_MEMORY(free)(bboxes);
         return edgeHexError;
     }
 
@@ -1092,7 +1095,6 @@ H3Error H3_EXPORT(polygonToCells)(const GeoPolygon *geoPolygon, int res,
         if (edgeHexError) {
             H3_MEMORY(free)(search);
             H3_MEMORY(free)(found);
-            H3_MEMORY(free)(bboxes);
             return edgeHexError;
         }
     }
@@ -1131,7 +1133,6 @@ H3Error H3_EXPORT(polygonToCells)(const GeoPolygon *geoPolygon, int res,
                     if (loopCount > numHexagons) {
                         H3_MEMORY(free)(search);
                         H3_MEMORY(free)(found);
-                        H3_MEMORY(free)(bboxes);
                         return E_FAILED;
                     }
                     if (out[loc] == hex) break;  // Skip duplicates found
@@ -1173,7 +1174,6 @@ H3Error H3_EXPORT(polygonToCells)(const GeoPolygon *geoPolygon, int res,
         // Repeat until no new hexagons are found
     }
     // The out memory structure should be complete, end it here
-    H3_MEMORY(free)(bboxes);
     H3_MEMORY(free)(search);
     H3_MEMORY(free)(found);
     return E_SUCCESS;

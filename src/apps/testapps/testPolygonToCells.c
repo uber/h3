@@ -374,6 +374,22 @@ SUITE(polygonToCells) {
         free(hexagons);
     }
 
+    TEST(polygonToCells_fullCellTable) {
+        // The San Francisco polygon contains 1253 cells at resolution 9.
+        // Its edge fits in 512 slots, but its interior does not.
+        H3Index cells[1253] = {0};
+        BBox bbox;
+        bboxesFromGeoPolygon(&sfGeoPolygon, &bbox);
+        const int64_t capacity = 512;
+        t_assert(_polygonToCellsWithCapacity(&sfGeoPolygon, 9, &bbox, capacity,
+                                             cells) == E_FAILED,
+                 "a full output table reports a failed fill");
+        t_assert(countNonNullIndexes(cells, capacity) == capacity,
+                 "filled the table before reporting failure");
+        t_assert(countNonNullIndexes(cells + capacity, 1253 - capacity) == 0,
+                 "cells after the specified capacity are unchanged");
+    }
+
     TEST(polygonToCells_polarBand) {
         int64_t numHexagons;
         t_assertSuccess(H3_EXPORT(maxPolygonToCellsSize)(&polarBandGeoPolygon,
