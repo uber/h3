@@ -123,7 +123,13 @@ from the origin cell.
 If pentagon distortion is encountered, this function will use a more memory-intensive
 approach than `gridRingUnsafe` in order to compute the ring.
 
-**Complexity:** time `O(k·r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant), and `k` is the grid distance argument. These bounds apply when no pentagon distortion is encountered. Otherwise the function falls back to computing a full safe disk, which allocates `O(k²)` heap memory and uses `O(k)` stack. The fallback uses a linear-probing hash set and may revisit cells, so its worst case is super-quadratic in `k` (loosely `O(k³·(r + k²))`), though it is typically close to `O(k²·r)`.
+**Complexity:** time `O(k·r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15,
+so `O(r)` is effectively constant), and `k` is the grid distance argument. These bounds
+apply when no pentagon distortion is encountered. Otherwise the function falls back to
+computing a full safe disk and filtering it, which takes expected `O(k²·r)` time and
+allocates `O(k²)` heap memory. The fallback is a breadth-first search that visits each
+cell once and tracks visited cells in a linear-probing hash set, so it is expected
+`O(k²·r)`. Hash collisions can degrade it to `O(k²·r + k⁴)` in the worst case.
 
 <Tabs
   groupId="language"
@@ -405,7 +411,14 @@ from the origin cell.
 
 Output order is not guaranteed.
 
-**Complexity:** time `O(k²·r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant), and `k` is the grid distance argument. These bounds apply when no pentagon is encountered. Otherwise the function falls back to the algorithm of `gridDiskDistancesSafe`, which allocates `O(k²)` heap memory and uses `O(k)` stack. The fallback uses a linear-probing hash set and may revisit cells, so its worst case is super-quadratic in `k` (loosely `O(k³·(r + k²))`), though it is typically close to `O(k²·r)`.
+**Complexity:** time `O(k²·r)`, memory `O(1)`. Here `r` is the cell resolution
+(at most 15, so `O(r)` is effectively constant), and `k` is the grid distance
+argument. These bounds apply when no pentagon is encountered. Otherwise the
+function falls back to the algorithm of `gridDiskDistancesSafe`, which
+allocates `O(k²)` heap memory. The fallback is a breadth-first search that
+visits each cell once and tracks visited cells in a linear-probing hash set,
+so it is expected `O(k²·r)`. Hash collisions can degrade it to `O(k²·r + k⁴)`
+in the worst case.
 
 <Tabs
   groupId="language"
@@ -590,7 +603,14 @@ grid distance from the origin cell.
 
 Output order is not guaranteed.
 
-**Complexity:** time `O(k²·r)`, memory `O(1)`. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant), and `k` is the grid distance argument. These bounds apply when no pentagon is encountered. Otherwise the function falls back to the algorithm of `gridDiskDistancesSafe`, which uses `O(k)` stack (and allocates `O(k²)` heap memory if `distances` is `NULL`). The fallback uses a linear-probing hash set and may revisit cells, so its worst case is super-quadratic in `k` (loosely `O(k³·(r + k²))`), though it is typically close to `O(k²·r)`.
+**Complexity:** time `O(k²·r)`, memory `O(1)`. Here `r` is the cell resolution
+(at most 15, so `O(r)` is effectively constant), and `k` is the grid distance
+argument. These bounds apply when no pentagon is encountered. Otherwise the
+function falls back to the algorithm of `gridDiskDistancesSafe`, which allocates
+`O(k²)` heap memory (whether or not `distances` is `NULL`). The fallback is a
+breadth-first search that visits each cell once and tracks visited cells in a
+linear-probing hash set, so it is expected `O(k²·r)`. Hash collisions can degrade
+it to `O(k²·r + k⁴)` in the worst case.
 
 <Tabs
   groupId="language"
@@ -868,7 +888,12 @@ Output is placed in the provided array in order of increasing distance from
 the origin. The distances in hexagons is placed in the distances array at
 the same offset. The provided array must be of size `maxGridDiskSize(k)`.
 
-**Complexity:** time typically `O(k²·r)`, memory `O(k)` stack (recursion). Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant), and `k` is the grid distance argument. The algorithm uses the output array as a linear-probing hash set and may revisit cells, so its worst case is super-quadratic in `k` (loosely `O(k³·(r + k²))`).
+**Complexity:** time expected `O(k²·r)`, memory `O(k²)` heap. Here `r` is the cell
+resolution (at most 15, so `O(r)` is effectively constant), and `k` is the grid
+distance argument. The algorithm is a breadth-first search that visits each cell once,
+using the output array as its queue and a heap-allocated linear-probing hash set,
+twice the size of the output array, to track visited cells. Hash collisions can
+degrade the time to `O(k²·r + k⁴)` in the worst case.
 
 <Tabs
   groupId="language"
