@@ -1131,9 +1131,12 @@ int _h3ToFaceIjkWithInitializedFijk(H3Index h, FaceIJK *fijk) {
         }
         const CoordIJK *t = &PAIR_OFFSET_ODD[7 * d1 + d2];
         int i = ijk->i, j = ijk->j, k = ijk->k;
-        ijk->i = PAIR_COLS_ODD[0].i * i + PAIR_COLS_ODD[1].i * j + PAIR_COLS_ODD[2].i * k + t->i;
-        ijk->j = PAIR_COLS_ODD[0].j * i + PAIR_COLS_ODD[1].j * j + PAIR_COLS_ODD[2].j * k + t->j;
-        ijk->k = PAIR_COLS_ODD[0].k * i + PAIR_COLS_ODD[1].k * j + PAIR_COLS_ODD[2].k * k + t->k;
+        ijk->i = PAIR_COLS_ODD[0].i * i + PAIR_COLS_ODD[1].i * j +
+                 PAIR_COLS_ODD[2].i * k + t->i;
+        ijk->j = PAIR_COLS_ODD[0].j * i + PAIR_COLS_ODD[1].j * j +
+                 PAIR_COLS_ODD[2].j * k + t->j;
+        ijk->k = PAIR_COLS_ODD[0].k * i + PAIR_COLS_ODD[1].k * j +
+                 PAIR_COLS_ODD[2].k * k + t->k;
     }
     if (r <= res) {
         if (isResolutionClassIII(r)) {
