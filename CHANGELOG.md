@@ -8,6 +8,7 @@ The public API of this library consists of the functions declared in file
 ## [Unreleased]
 ### Added
 - Added `edgeToVertexes` to H3 CLI. (#1324)
+- Added a comparison of A5 and H3 cell geometry and area to the documentation. (#1081)
 
 ### Changed
 - `latLngToCell` is faster at finer resolutions: `_upAp7` and `_upAp7r` round with integer arithmetic instead of `lround`. (#1345)
