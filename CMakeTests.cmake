@@ -329,6 +329,8 @@ if(BUILD_ALLOC_TESTS)
     add_h3_library(h3WithTestAllocators test_prefix_)
 
     add_h3_memory_test(testH3Memory src/apps/testapps/testH3Memory.c)
+    add_h3_memory_test(testH3MemoryZero src/apps/testapps/testH3Memory.c)
+    target_compile_definitions(testH3MemoryZero PRIVATE H3_FAIL_ZERO_ALLOC)
 endif()
 
 # Just tests that don't exhaustively test the grid
