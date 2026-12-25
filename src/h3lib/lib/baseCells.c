@@ -820,15 +820,6 @@ const BaseCellData baseCellData[NUM_BASE_CELLS] = {
     {{18, {1, 0, 0}}, 0, {0, 0}}     // base cell 121
 };
 
-/** @brief Return whether or not the indicated base cell is a pentagon. */
-int _isBaseCellPentagon(int baseCell) {
-    if (baseCell < 0 || baseCell >= NUM_BASE_CELLS) {
-        // Base cells less than zero can not be represented in an index
-        return false;
-    }
-    return baseCellData[baseCell].isPentagon;
-}
-
 /** @brief Return whether the indicated base cell is a pentagon where all
  * neighbors are oriented towards it. */
 bool _isBaseCellPolarPentagon(int baseCell) {

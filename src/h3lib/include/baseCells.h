@@ -49,7 +49,14 @@ extern const BaseCellData baseCellData[NUM_BASE_CELLS];
 #define INVALID_ROTATIONS -1
 
 // Internal functions
-int _isBaseCellPentagon(int baseCell);
+/** @brief Return whether or not the indicated base cell is a pentagon. */
+static inline int _isBaseCellPentagon(int baseCell) {
+    if (baseCell < 0 || baseCell >= NUM_BASE_CELLS) {
+        // Base cells less than zero can not be represented in an index
+        return 0;
+    }
+    return baseCellData[baseCell].isPentagon;
+}
 bool _isBaseCellPolarPentagon(int baseCell);
 int _faceIjkToBaseCell(const FaceIJK *h);
 int _faceIjkToBaseCellCCWrot60(const FaceIJK *h);
