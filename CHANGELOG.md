@@ -10,6 +10,7 @@ The public API of this library consists of the functions declared in file
 - Added `edgeToVertexes` to H3 CLI. (#1324)
 
 ### Changed
+- The pentagon lookup table is defined once as `baseCellIsPentagon` in `baseCells.c` instead of a private copy in `h3Index.c`. Fixes #984.
 - `latLngToCell` is faster at finer resolutions: `_upAp7` and `_upAp7r` round with integer arithmetic instead of `lround`. (#1345)
 
 ### Fixed
