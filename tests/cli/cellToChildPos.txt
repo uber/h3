@@ -2,5 +2,5 @@ add_h3_cli_test(testCliCellToChildPos "cellToChildPos -c 85283473fffffff -r 3"
                 "25")
 add_h3_cli_test(testCliCellToChildPosParentResZero "cellToChildPos -c 85283473fffffff -r 0"
                 "2279")
-add_h3_cli_test(testCliCellToChildPosParentResZero "cellToChildPos -c 803bfffffffffff -r 0"
+add_h3_cli_test(testCliCellToChildPosParentResZeroLowCell "cellToChildPos -c 803bfffffffffff -r 0"
                 "0")
