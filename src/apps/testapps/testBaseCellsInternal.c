@@ -60,6 +60,7 @@ SUITE(baseCellsInternal) {
                      fijk.coord.k == 0,
                  "baseCellToFaceIjk zeroes output for one past the last base "
                  "cell");
+        fijk = (FaceIJK){1, {1, 1, 1}};
         _baseCellToFaceIjk(-1, &fijk);
         t_assert(fijk.face == 0 && fijk.coord.i == 0 && fijk.coord.j == 0 &&
                      fijk.coord.k == 0,
