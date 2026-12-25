@@ -10,6 +10,7 @@ The public API of this library consists of the functions declared in file
 - Added `edgeToVertexes` to H3 CLI. (#1324)
 
 ### Fixed
+- H3 CLI help for `cellToChildPos` now gives the parent resolution range as 0 up to the cell's resolution, matching the library, instead of "1-15 inclusive, excluding 0".
 - `areNeighborCells` returns `E_CELL_INVALID` for more invalid cells that share a parent with the other cell, including at resolution 1, rather than reporting them as neighbors. (#1330, #1331)
 
 ## [4.6.0] - 2026-11-18

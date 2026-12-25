@@ -1144,7 +1144,7 @@ SUBCOMMAND(
 SUBCOMMAND(
     cellToChildPos,
     "Returns the position of the child cell within an ordered list of all "
-    "children of the cell's parent at the specified child resolution") {
+    "children of the cell's parent at the specified resolution") {
     DEFINE_CELL_ARG(cell, cellArg);
     int res = 0;
     Arg resArg = {.names = {"-r", "--resolution"},
@@ -1153,8 +1153,8 @@ SUBCOMMAND(
                   .valueName = "res",
                   .value = &res,
                   .helpText =
-                      "Resolution, 1-15 inclusive, excluding 0 as it can "
-                      "never be a child"};
+                      "Parent resolution, 0 up to the cell's resolution "
+                      "inclusive"};
     Arg *args[] = {&cellToChildPosArg, &helpArg, &cellArg, &resArg};
     PARSE_SUBCOMMAND(argc, argv, args);
     int64_t len = 0;
