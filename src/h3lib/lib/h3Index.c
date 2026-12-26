@@ -936,6 +936,58 @@ H3Index _h3Rotate60cw(H3Index h) {
     return h;
 }
 
+// Paired digits. Two successive down-aperture-7 steps multiply the axial
+// coordinates (a, b) = (i - k, j - k) by 7 with no rotation, so every pair of
+// digits is a function of (a mod 7, b mod 7). pairTable[7 * (a mod 7) + (b mod
+// 7)] gives the two digits (3 bits each) and the carry into the parent.
+typedef struct {
+    int8_t x, y;
+    uint8_t digits;
+} _pairEntry;
+
+static const _pairEntry _pairTable[49] = {
+    {0, 0, 0},  {0, 0, 2},  {0, 0, 20}, {0, 0, 22}, {0, 1, 41}, {0, 1, 43},
+    {0, 1, 5},  {0, 0, 4},  {0, 0, 6},  {0, 0, 49}, {0, 0, 51}, {0, 1, 45},
+    {0, 1, 40}, {0, 1, 42}, {0, 0, 33}, {0, 0, 35}, {0, 0, 53}, {0, 0, 48},
+    {0, 0, 50}, {0, 1, 44}, {0, 1, 46}, {0, 0, 37}, {0, 0, 32}, {0, 0, 34},
+    {0, 0, 52}, {0, 0, 54}, {1, 1, 25}, {1, 1, 27}, {1, 0, 26}, {0, 0, 36},
+    {0, 0, 38}, {1, 1, 9},  {1, 1, 11}, {1, 1, 29}, {1, 1, 24}, {1, 0, 30},
+    {1, 0, 17}, {1, 0, 19}, {1, 1, 13}, {1, 1, 8},  {1, 1, 10}, {1, 1, 28},
+    {1, 0, 3},  {1, 0, 21}, {1, 0, 16}, {1, 0, 18}, {1, 1, 12}, {1, 1, 14},
+    {1, 1, 1},
+};
+
+static int _pairFloorDiv(int a, int b) {
+    int q = a / b;
+    return q - ((a % b != 0) & ((a ^ b) < 0));
+}
+
+static int _pairRound7(int n) { return _pairFloorDiv(2 * n + 7, 14); }
+
+static void _pairNormalize(int *i, int *j, int *k) {
+    if (*i < 0) {
+        *j -= *i;
+        *k -= *i;
+        *i = 0;
+    }
+    if (*j < 0) {
+        *i -= *j;
+        *k -= *j;
+        *j = 0;
+    }
+    if (*k < 0) {
+        *i -= *k;
+        *j -= *k;
+        *k = 0;
+    }
+    int m = *i;
+    if (*j < m) m = *j;
+    if (*k < m) m = *k;
+    *i -= m;
+    *j -= m;
+    *k -= m;
+}
+
 /**
  * Convert an FaceIJK address to the corresponding H3Index.
  * @param fijk The FaceIJK address.
@@ -943,88 +995,85 @@ H3Index _h3Rotate60cw(H3Index h) {
  * @return The encoded H3Index (or H3_NULL on failure).
  */
 H3Index _faceIjkToH3(const FaceIJK *fijk, int res) {
-    // initialize the index
-    H3Index h = H3_INIT;
-    H3_SET_MODE(h, H3_CELL_MODE);
-    H3_SET_RESOLUTION(h, res);
-
-    // check for res 0/base cell
     if (res == 0) {
         if (fijk->coord.i > MAX_FACE_COORD || fijk->coord.j > MAX_FACE_COORD ||
             fijk->coord.k > MAX_FACE_COORD) {
-            // out of range input
             return H3_NULL;
         }
-
+        H3Index h = H3_INIT;
+        H3_SET_MODE(h, H3_CELL_MODE);
+        H3_SET_RESOLUTION(h, 0);
         H3_SET_BASE_CELL(h, _faceIjkToBaseCell(fijk));
         return h;
     }
 
-    // we need to find the correct base cell FaceIJK for this H3 index;
-    // start with the passed in face and resolution res ijk coordinates
-    // in that face's coordinate system
-    FaceIJK fijkBC = *fijk;
-
-    // build the H3Index from finest res up
-    // adjust r for the fact that the res 0 base cell offsets the indexing
-    // digits
-    CoordIJK *ijk = &fijkBC.coord;
-    for (int r = res - 1; r >= 0; r--) {
-        CoordIJK lastIJK = *ijk;
-        CoordIJK lastCenter;
-        if (isResolutionClassIII(r + 1)) {
-            // rotate ccw
-            _upAp7(ijk);
-            lastCenter = *ijk;
-            _downAp7(&lastCenter);
-        } else {
-            // rotate cw
-            _upAp7r(ijk);
-            lastCenter = *ijk;
-            _downAp7r(&lastCenter);
-        }
-
-        CoordIJK diff;
-        _ijkSub(&lastIJK, &lastCenter, &diff);
-        _ijkNormalize(&diff);
-
-        H3_SET_INDEX_DIGIT(h, r + 1, _unitIjkToDigit(&diff));
+    int a = fijk->coord.i - fijk->coord.k;
+    int b = fijk->coord.j - fijk->coord.k;
+    int r = res;
+    int shift = 3 * (MAX_H3_RES - res);
+    uint64_t bits = 0;
+    if (r & 1) {
+        // one odd step first, so the rest pairs up
+        int x = _pairRound7(3 * a - b), y = _pairRound7(a + 2 * b);
+        int i = a - 2 * x - y, j = b + x - 3 * y, k = 0;
+        _pairNormalize(&i, &j, &k);
+        bits = (uint64_t)(4 * i + 2 * j + k);
+        a = x;
+        b = y;
+        r--;
     }
-
-    // fijkBC should now hold the IJK of the base cell in the
-    // coordinate system of the current face
-
-    if (fijkBC.coord.i > MAX_FACE_COORD || fijkBC.coord.j > MAX_FACE_COORD ||
-        fijkBC.coord.k > MAX_FACE_COORD) {
-        // out of range input
+    for (; r; r -= 2) {
+        int x = _pairFloorDiv(a, 7), y = _pairFloorDiv(b, 7);
+        int p = 7 * (a - 7 * x) + (b - 7 * y);
+        bits |= (uint64_t)_pairTable[p].digits << (3 * (res - r));
+        a = x + _pairTable[p].x;
+        b = y + _pairTable[p].y;
+    }
+    int k = 0;
+    _pairNormalize(&a, &b, &k);
+    FaceIJK base = {fijk->face, {a, b, k}};
+    if (a > MAX_FACE_COORD || b > MAX_FACE_COORD || k > MAX_FACE_COORD) {
         return H3_NULL;
     }
+    int baseCell = _faceIjkToBaseCell(&base);
 
-    // lookup the correct base cell
-    int baseCell = _faceIjkToBaseCell(&fijkBC);
-    H3_SET_BASE_CELL(h, baseCell);
-
-    // rotate if necessary to get canonical base cell orientation
-    // for this base cell
-    int numRots = _faceIjkToBaseCellCCWrot60(&fijkBC);
+    H3Index h = H3_INIT;
+    H3_SET_MODE(h, H3_CELL_MODE);
+    H3_SET_RESOLUTION(h, res);
     if (_isBaseCellPentagon(baseCell)) {
-        // force rotation out of missing k-axes sub-sequence
+        h = (bits << shift) | ((1ULL << shift) - 1);
+        H3_SET_MODE(h, H3_CELL_MODE);
+        H3_SET_RESOLUTION(h, res);
+        H3_SET_BASE_CELL(h, baseCell);
         if (_h3LeadingNonZeroDigit(h) == K_AXES_DIGIT) {
-            // check for a cw/ccw offset face; default is ccw
-            if (_baseCellIsCwOffset(baseCell, fijkBC.face)) {
-                h = _h3Rotate60cw(h);
-            } else {
-                h = _h3Rotate60ccw(h);
-            }
+            h = _baseCellIsCwOffset(baseCell, fijk->face) ? _h3Rotate60cw(h)
+                                                          : _h3Rotate60ccw(h);
         }
-
-        for (int i = 0; i < numRots; i++) h = _h3RotatePent60ccw(h);
-    } else {
-        for (int i = 0; i < numRots; i++) {
-            h = _h3Rotate60ccw(h);
+        for (int t = _faceIjkToBaseCellCCWrot60(&base); t > 0; t--) {
+            h = _h3RotatePent60ccw(h);
         }
+        return h;
     }
 
+    int rot = _faceIjkToBaseCellCCWrot60(&base);
+    // 180 degrees complements nonzero digits; 120 cycles their bits
+    const uint64_t ones = H3_INIT / 7;
+    if (rot & 1) {
+        uint64_t nz = (bits | (bits >> 1) | (bits >> 2)) & ones;
+        bits ^= 7 * nz;
+    }
+    switch (rot % 3) {
+        case 1:
+            bits = ((bits & (3 * ones)) << 1) | ((bits >> 2) & ones);
+            break;
+        case 2:
+            bits = ((bits & ones) << 2) | ((bits >> 1) & (3 * ones));
+            break;
+    }
+    h = (bits << shift) | ((1ULL << shift) - 1);
+    H3_SET_MODE(h, H3_CELL_MODE);
+    H3_SET_RESOLUTION(h, res);
+    H3_SET_BASE_CELL(h, baseCell);
     return h;
 }
 
