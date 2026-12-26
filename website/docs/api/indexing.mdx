@@ -262,7 +262,7 @@ For more information, see the
 H3Error cellToBoundary(H3Index cell, CellBoundary *bndry);
 ```
 
-The vertices written to `bndry` are in radians. For a cell that does not cross the antimeridian, the vertices are in counter-clockwise order, so the signed area of the boundary in latitude and longitude is positive, as in the outer ring of a GeoJSON polygon.
+The vertices written to `bndry` are in radians. For a cell that does not cross the antimeridian, the vertices are in counter-clockwise order, so the shoelace signed area of the boundary is positive when longitude is taken as x and latitude as y, as in the outer ring of a GeoJSON polygon.
 
 Returns 0 (`E_SUCCESS`) on success.
 
