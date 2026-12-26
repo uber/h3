@@ -10,7 +10,7 @@ The public API of this library consists of the functions declared in file
 - Added `edgeToVertexes` to H3 CLI. (#1324)
 
 ### Changed
-- Documented that `polygonToCells` treats an edge longer than 180° of longitude as crossing the antimeridian, and how to split such polygons. (#561)
+- Documented that `polygonToCells` treats an edge longer than 180° of longitude as crossing the antimeridian, how to split such polygons or add intermediate vertices to keep each edge under 180°. (#561)
 - `latLngToCell` is faster at finer resolutions: `_upAp7` and `_upAp7r` round with integer arithmetic instead of `lround`. (#1345)
 
 ### Fixed

@@ -26,7 +26,9 @@ and any edge that spans more than 180° of longitude is treated as crossing
 the antimeridian. A polygon that is wider than 180° of longitude, such as a
 world-sized map viewport, may therefore not be filled correctly. Split such a
 polygon into parts that are each narrower than 180° of longitude and fill each
-part separately.
+part separately. Alternatively, add intermediate vertices along a long edge so
+that no single edge spans more than 180° of longitude. The filled area then
+follows the added vertices, so they must be placed to match the intended shape.
 
 **Complexity:** time expected `O(M + (C + B)·(V + r))`, memory `O(M + H)` heap. Here `r` is the cell resolution (at most 15, so `O(r)` is effectively constant), `V` is the total number of polygon vertices, `H` is the number of holes, `C` is the number of output cells, `B` is the number of cells along the polygon boundary, and `M` is the estimate returned by `maxPolygonToCellsSize`. Internal linear-probing hash sets can add up to a factor of `M` to the time in the worst case.
 
