@@ -15,6 +15,7 @@ The public API of this library consists of the functions declared in file
 ### Fixed
 - `areNeighborCells` returns `E_CELL_INVALID` for more invalid cells that share a parent with the other cell, including at resolution 1, rather than reporting them as neighbors. (#1330, #1331)
 - Fixed signed overflow of the output index in `gridDiskDistancesUnsafe` (and so `gridDisk`) for `k >= 26755`, where `maxGridDiskSize(k)` exceeds `INT32_MAX`. The output indexes in `gridRingUnsafe` and `gridRing` are now 64 bit as well (#1270)
+- `cellToChildren` returns `E_RES_DOMAIN` for a child resolution outside the cell's range, matching `cellToChildrenSize`, instead of returning success with no children written.
 
 ## [4.6.0] - 2026-11-18
 ### Added

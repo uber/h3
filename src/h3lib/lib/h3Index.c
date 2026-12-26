@@ -497,6 +497,8 @@ H3Index makeDirectChild(H3Index h, int cellNumber) {
  * @param children H3Index* the memory to store the resulting addresses in
  */
 H3Error H3_EXPORT(cellToChildren)(H3Index h, int childRes, H3Index *children) {
+    if (!_hasChildAtRes(h, childRes)) return E_RES_DOMAIN;
+
     int64_t i = 0;
     for (IterCellsChildren iter = iterInitParent(h, childRes); iter.h;
          iterStepChild(&iter)) {
