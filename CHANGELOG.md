@@ -10,6 +10,7 @@ The public API of this library consists of the functions declared in file
 - Added `edgeToVertexes` to H3 CLI. (#1324)
 
 ### Changed
+- Documented that `cellToBoundary` returns the vertices of a cell that does not cross the antimeridian in counter-clockwise order. (#724)
 - `latLngToCell` is faster at finer resolutions: `_upAp7` and `_upAp7r` round with integer arithmetic instead of `lround`. (#1345)
 
 ### Fixed
