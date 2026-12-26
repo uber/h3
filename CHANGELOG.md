@@ -13,6 +13,7 @@ The public API of this library consists of the functions declared in file
 - `latLngToCell` is faster at finer resolutions: `_upAp7` and `_upAp7r` round with integer arithmetic instead of `lround`. (#1345)
 
 ### Fixed
+- H3 CLI help for `cellToChildPos` now gives the parent resolution range as 0 up to the cell's resolution, matching the library.
 - `areNeighborCells` returns `E_CELL_INVALID` for more invalid cells that share a parent with the other cell, including at resolution 1, rather than reporting them as neighbors. (#1330, #1331)
 - Fixed signed overflow of the output index in `gridDiskDistancesUnsafe` (and so `gridDisk`) for `k >= 26755`, where `maxGridDiskSize(k)` exceeds `INT32_MAX`. The output indexes in `gridRingUnsafe` and `gridRing` are now 64 bit as well (#1270)
 
