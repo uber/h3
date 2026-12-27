@@ -41,11 +41,36 @@ if(ENABLE_COVERAGE)
         DIRECTORY
         APPEND
         PROPERTY ADDITIONAL_MAKE_CLEAN_FILES "coverage")
+    set_property(
+        DIRECTORY
+        APPEND
+        PROPERTY ADDITIONAL_MAKE_CLEAN_FILES "coverage-conformance.info")
+    set_property(
+        DIRECTORY
+        APPEND
+        PROPERTY ADDITIONAL_MAKE_CLEAN_FILES "coverage-conformance.base.info")
+    set_property(
+        DIRECTORY
+        APPEND
+        PROPERTY ADDITIONAL_MAKE_CLEAN_FILES
+                 "coverage-conformance.cleaned.info")
+    set_property(
+        DIRECTORY
+        APPEND
+        PROPERTY ADDITIONAL_MAKE_CLEAN_FILES "coverage-conformance")
     add_custom_target(
         coverage
         COMMAND
             bash "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>/scripts/coverage.sh"
             "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}")
+    # Coverage of the library by the conformance suite alone. Shares counters
+    # with the coverage target, so the two cannot be built at the same time.
+    add_custom_target(
+        coverage-conformance
+        COMMAND
+            bash "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>/scripts/coverage.sh"
+            "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}"
+            coverage-conformance)
     add_custom_target(
         clean-coverage
         # Before running coverage, clear all counters
@@ -177,6 +202,11 @@ macro(add_h3_test_with_arg name srcfile arg)
 
         add_dependencies(coverage ${name}_coverage${test_number})
         add_dependencies(${name}_coverage${test_number} clean-coverage)
+        # Conformance suite runners also have a coverage report of their own
+        if("${name}" MATCHES "^testConformance")
+            add_dependencies(coverage-conformance
+                             ${name}_coverage${test_number})
+        endif()
     endif()
 endmacro()
 

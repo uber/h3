@@ -93,6 +93,10 @@ Testing/
 coverage/
 coverage.info
 coverage.cleaned.info
+coverage-conformance/
+coverage-conformance.info
+coverage-conformance.base.info
+coverage-conformance.cleaned.info
 
 # IDEs (CodeBlocks/CLion/VSCode)
 *.cbp
