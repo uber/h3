@@ -280,69 +280,19 @@ static inline void _hex2dToCoordIJK(const Vec2d *v, CoordIJK *h) {
     r1 = x1 - m1;
     r2 = x2 - m2;
 
-    if (r1 < 0.5) {
-        if (r1 < 1.0 / 3.0) {
-            if (r2 < (1.0 + r1) / 2.0) {
-                h->i = m1;
-                h->j = m2;
-            } else {
-                h->i = m1;
-                h->j = m2 + 1;
-            }
-        } else {
-            if (r2 < (1.0 - r1)) {
-                h->j = m2;
-            } else {
-                h->j = m2 + 1;
-            }
-
-            if ((1.0 - r1) <= r2 && r2 < (2.0 * r1)) {
-                h->i = m1 + 1;
-            } else {
-                h->i = m1;
-            }
-        }
-    } else {
-        if (r1 < 2.0 / 3.0) {
-            if (r2 < (1.0 - r1)) {
-                h->j = m2;
-            } else {
-                h->j = m2 + 1;
-            }
-
-            if ((2.0 * r1 - 1.0) < r2 && r2 < (1.0 - r1)) {
-                h->i = m1;
-            } else {
-                h->i = m1 + 1;
-            }
-        } else {
-            if (r2 < (r1 / 2.0)) {
-                h->i = m1 + 1;
-                h->j = m2;
-            } else {
-                h->i = m1 + 1;
-                h->j = m2 + 1;
-            }
-        }
-    }
+    // a coordinate rounds up where its fractional part reaches the middle of
+    // the lines (1 + r) / 2, 1 - r and r / 2 in the other fractional part r
+    h->i = m1 + (r1 >= MAX(MIN((1.0 + r2) / 2.0, 1.0 - r2), r2 / 2.0));
+    h->j = m2 + (r2 >= MAX(MIN((1.0 + r1) / 2.0, 1.0 - r1), r1 / 2.0));
 
     // now fold across the axes if necessary
 
     if (v->x < 0.0) {
-        if ((h->j % 2) == 0)  // even
-        {
-            long long int axisi = h->j / 2;
-            long long int diff = h->i - axisi;
-            h->i = (int)(h->i - 2.0 * diff);
-        } else {
-            long long int axisi = (h->j + 1) / 2;
-            long long int diff = h->i - axisi;
-            h->i = (int)(h->i - (2.0 * diff + 1));
-        }
+        h->i = h->j - h->i;
     }
 
     if (v->y < 0.0) {
-        h->i = h->i - (2 * h->j + 1) / 2;
+        h->i = h->i - h->j;
         h->j = -1 * h->j;
     }
 

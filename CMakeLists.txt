@@ -234,6 +234,7 @@ set(OTHER_SOURCE_FILES
     src/apps/testapps/testCellToParent.c
     src/apps/testapps/testH3Index.c
     src/apps/testapps/testH3IndexInternal.c
+    src/apps/testapps/testFaceIjkInternal.c
     src/apps/testapps/mkRandGeoBoundary.c
     src/apps/testapps/testLatLngToCell.c
     src/apps/testapps/testH3NeighborRotations.c
