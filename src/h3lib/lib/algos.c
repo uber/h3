@@ -866,6 +866,24 @@ H3Error H3_EXPORT(gridRingUnsafe)(H3Index origin, int k, H3Index *out) {
 }
 
 /**
+ * _validateGeoLoopLatLng returns E_LATLNG_DOMAIN if any finite vertex of the
+ * loop has a latitude outside [-pi/2, pi/2] or a longitude outside [-pi, pi].
+ * Tracing a loop with such vertices can take an unbounded amount of time, so
+ * they are rejected up front. Non-finite vertices are left to the existing
+ * size estimate, which already rejects them.
+ */
+static H3Error _validateGeoLoopLatLng(const GeoLoop *geoloop) {
+    for (int i = 0; i < geoloop->numVerts; i++) {
+        const LatLng *v = &geoloop->verts[i];
+        if (!isfinite(v->lat) || !isfinite(v->lng)) continue;
+        if (fabs(v->lat) > M_PI_2 || fabs(v->lng) > M_PI) {
+            return E_LATLNG_DOMAIN;
+        }
+    }
+    return E_SUCCESS;
+}
+
+/**
  * maxPolygonToCellsSize returns the number of cells to allocate space for
  * when performing a polygonToCells on the given GeoJSON-like data structure.
  *
@@ -886,6 +904,10 @@ H3Error H3_EXPORT(maxPolygonToCellsSize)(const GeoPolygon *geoPolygon, int res,
     // Get the bounding box for the GeoJSON-like struct
     BBox bbox;
     const GeoLoop geoloop = geoPolygon->geoloop;
+    H3Error latLngErr = _validateGeoLoopLatLng(&geoloop);
+    if (latLngErr) {
+        return latLngErr;
+    }
     bboxFromGeoLoop(&geoloop, &bbox);
     int64_t numHexagons;
     H3Error estimateErr = bboxHexEstimate(&bbox, res, &numHexagons);
@@ -1011,6 +1033,14 @@ H3Error H3_EXPORT(polygonToCells)(const GeoPolygon *geoPolygon, int res,
     H3Error flagErr = validatePolygonFlags(flags);
     if (flagErr) {
         return flagErr;
+    }
+    // Hole vertices are traced below, so they are validated here. The size
+    // estimate does not read them.
+    for (int i = 0; i < geoPolygon->numHoles; i++) {
+        H3Error holeErr = _validateGeoLoopLatLng(&geoPolygon->holes[i]);
+        if (holeErr) {
+            return holeErr;
+        }
     }
     // One of the goals of the polygonToCells algorithm is that two adjacent
     // polygons with zero overlap have zero overlapping hexagons. That the
