@@ -36,6 +36,10 @@
 #define M_SQRT7 2.6457513110645905905016157536392604257102
 #define M_RSQRT7 0.37796447300922722721451653623418006081576
 
+/** cosine of the angle between the centers of neighboring icosahedron faces:
+ * sqrt(5) / 3 */
+#define M_COS_NEIGHBOR_FACE 0.7453559924999298988068138
+
 /** @brief icosahedron face centers in x/y/z on the unit sphere */
 static const Vec3d faceCenterPoint[NUM_ICOSA_FACES] = {
     {0.2199307791404606, 0.6583691780274996, 0.7198475378926182},     // face  0
@@ -340,7 +344,7 @@ static const int unitScaleByCIIres[] = {
 // Forward declares to make diff nicer
 // TODO: remove and reorder functions after landing
 static void _vec3ToHex2d(const Vec3d *p, int res, int *face, Vec2d *v);
-static void _vec3ToClosestFace(const Vec3d *v, int *face, double *sqd);
+static void _vec3ToClosestFace(const Vec3d *v, int *face, double *cosDist);
 
 /**
  * Encodes a Vec3d coordinate to the FaceIJK address of the containing
@@ -380,23 +384,6 @@ static inline void _vec3TangentBasis(Vec3d p, Vec3d *north, Vec3d *east) {
 }
 
 /**
- * Calculates the azimuth from p1 to p2.
- * @param p1 The first vector.
- * @param p2 The second vector.
- * @return The azimuth in radians.
- */
-static inline double _vec3AzimuthRads(Vec3d p1, Vec3d p2) {
-    Vec3d northDir, eastDir;
-    _vec3TangentBasis(p1, &northDir, &eastDir);
-
-    // project p2 onto tangent plane at p1
-    Vec3d p2Proj = vec3LinComb(1.0, p2, -vec3Dot(p2, p1), p1);
-    vec3Normalize(&p2Proj);
-
-    return atan2(vec3Dot(p2Proj, eastDir), vec3Dot(p2Proj, northDir));
-}
-
-/**
  * Encodes a coordinate on the sphere to the corresponding icosahedral face and
  * containing 2D hex coordinates relative to that face center.
  *
@@ -409,38 +396,29 @@ static inline double _vec3AzimuthRads(Vec3d p1, Vec3d p2) {
  */
 static void _vec3ToHex2d(const Vec3d *p, int res, int *face, Vec2d *v) {
     // determine the icosahedron face
-    double sqd;
-    _vec3ToClosestFace(p, face, &sqd);
+    double cosDist;
+    _vec3ToClosestFace(p, face, &cosDist);
 
-    // cos(r) = 1 - 2 * sin^2(r/2) = 1 - 2 * (sqd / 4) = 1 - sqd/2
-    double r = acos(1 - sqd * 0.5);
+    // gnomonic projection onto the face plane: the projected point is
+    // p / (p . faceCenter), scaled for the current resolution length u
+    double scale =
+        INV_RES0_U_GNOMONIC * unitScaleByCIIres[res - res % 2] / cosDist;
 
-    if (r < EPSILON) {
-        v->x = v->y = 0.0;
-        return;
+    // hex2d coordinates relative to the Class II i-axis: the centers of the
+    // IJ and KI neighboring faces lie 60 degrees either side of that axis
+    double ij = vec3Dot(*p, faceCenterPoint[faceNeighbors[*face][IJ].face]);
+    double ki = vec3Dot(*p, faceCenterPoint[faceNeighbors[*face][KI].face]);
+    double x = scale * 1.5 * (ij + ki - 2.0 * M_COS_NEIGHBOR_FACE * cosDist);
+    double y = scale * M_SIN60 * (ij - ki);
+
+    // adjust for Class III (odd resolutions)
+    if (isResolutionClassIII(res)) {
+        v->x = M_SQRT7 * (x * M_COS_AP7_ROT + y * M_SIN_AP7_ROT);
+        v->y = M_SQRT7 * (y * M_COS_AP7_ROT - x * M_SIN_AP7_ROT);
+    } else {
+        v->x = x;
+        v->y = y;
     }
-
-    // now have face and r, now find CCW theta from CII i-axis
-    double theta = _posAngleRads(
-        faceAxesAzRadsCII[*face][0] -
-        _posAngleRads(_vec3AzimuthRads(faceCenterPoint[*face], *p)));
-
-    // adjust theta for Class III (odd resolutions)
-    if (isResolutionClassIII(res))
-        theta = _posAngleRads(theta - M_AP7_ROT_RADS);
-
-    // perform gnomonic scaling of r
-    r = tan(r);
-
-    // scale for current resolution length u
-    r *= INV_RES0_U_GNOMONIC;
-    for (int i = 0; i < res; i++) r *= M_SQRT7;
-
-    // we now have (r, theta) in hex2d with theta ccw from x-axes
-
-    // convert to local x,y
-    v->x = r * cos(theta);
-    v->y = r * sin(theta);
 }
 
 /**
@@ -970,24 +948,24 @@ Overage _adjustPentVertOverage(FaceIJK *fijk, int res) {
 
 /**
  * Encodes a coordinate on the sphere to the corresponding icosahedral face and
- * containing the squared euclidean distance to that face center.
+ * containing the cosine of the angular distance to that face center.
  *
  * Vec3d v is expected to be on the unit sphere.
  *
  * @param v The Vec3d coordinates to encode.
  * @param face Output: The icosahedral face containing the coordinates.
- * @param sqd Output: The squared euclidean distance to its face center.
+ * @param cosDist Output: The cosine of the angle to its face center.
  */
-static void _vec3ToClosestFace(const Vec3d *v, int *face, double *sqd) {
+static void _vec3ToClosestFace(const Vec3d *v, int *face, double *cosDist) {
     *face = 0;
-    // The distance between two farthest points is 2.0, therefore the square of
-    // the distance between two points should always be less or equal than 4.0 .
-    *sqd = 5.0;
+    // The cosine of the angle between two unit vectors is always greater or
+    // equal than -1.0 .
+    *cosDist = -2.0;
     for (int f = 0; f < NUM_ICOSA_FACES; ++f) {
-        double sqdT = vec3DistSq(faceCenterPoint[f], *v);
-        if (sqdT < *sqd) {
+        double cosDistT = vec3Dot(faceCenterPoint[f], *v);
+        if (cosDistT > *cosDist) {
             *face = f;
-            *sqd = sqdT;
+            *cosDist = cosDistT;
         }
     }
 }

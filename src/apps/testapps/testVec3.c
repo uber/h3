@@ -83,6 +83,35 @@ SUITE(Vec3d) {
                  "resolution above max is rejected");
     }
 
+    TEST(vec3ToCell_noDirection) {
+        H3Index out;
+        Vec3d zero = {.x = 0.0, .y = 0.0, .z = 0.0};
+        t_assert(vec3ToCell(&zero, 5, &out) == E_DOMAIN,
+                 "zero vector is rejected");
+        Vec3d tiny = {.x = 1e-200, .y = 0.0, .z = 0.0};
+        t_assert(vec3ToCell(&tiny, 5, &out) == E_DOMAIN,
+                 "vector whose squared length underflows is rejected");
+        Vec3d huge = {.x = 1e200, .y = 1e200, .z = 0.0};
+        t_assert(vec3ToCell(&huge, 5, &out) == E_DOMAIN,
+                 "vector whose squared length overflows is rejected");
+    }
+
+    TEST(vec3ToCell_notUnitLength) {
+        // A vector that is not unit length gives the cell in its direction.
+        LatLng p = {.lat = 0.7, .lng = -2.4};
+        Vec3d v = latLngToVec3(p);
+        Vec3d longer = {.x = 4.0 * v.x, .y = 4.0 * v.y, .z = 4.0 * v.z};
+        Vec3d shorter = {.x = 0.25 * v.x, .y = 0.25 * v.y, .z = 0.25 * v.z};
+        for (int res = 0; res <= MAX_H3_RES; res++) {
+            H3Index expected, out;
+            t_assertSuccess(H3_EXPORT(latLngToCell)(&p, res, &expected));
+            t_assertSuccess(vec3ToCell(&longer, res, &out));
+            t_assert(out == expected, "longer vector gives the same cell");
+            t_assertSuccess(vec3ToCell(&shorter, res, &out));
+            t_assert(out == expected, "shorter vector gives the same cell");
+        }
+    }
+
     TEST(cellToVec3_unitSphere) {
         // cellToVec3 should return a point on the unit sphere.
         LatLng p = {.lat = 0.6, .lng = -1.2};

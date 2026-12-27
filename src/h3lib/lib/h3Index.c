@@ -1069,6 +1069,11 @@ H3Error vec3ToCell(const Vec3d *v, int res, H3Index *out) {
     if (!isfinite(v->x) || !isfinite(v->y) || !isfinite(v->z)) {
         return E_DOMAIN;
     }
+    double normSq = vec3NormSq(*v);
+    if (!(normSq > 0.0) || !isfinite(normSq)) {
+        // too short or too long to have a direction to project
+        return E_DOMAIN;
+    }
 
     FaceIJK fijk;
     _vec3ToFaceIjk(*v, res, &fijk);
