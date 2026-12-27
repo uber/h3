@@ -479,6 +479,10 @@ and line counts, and `testConformanceManifestHashes`
 (`cmake/CheckConformanceHashes.cmake`) checks each listed SHA-256 with
 CMake's own implementation, on every platform the tests run on.
 
+In a build configured with `-DCMAKE_BUILD_TYPE=Debug -DENABLE_COVERAGE=ON`,
+`make coverage-conformance` runs only the conformance runners and writes a
+report of the library code they reach to `coverage-conformance/index.html`.
+
 ## Using the conformance suite for another port or binding
 
 The conformance suite is designed to be used in ports and bindings of H3
