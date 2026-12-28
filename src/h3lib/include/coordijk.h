@@ -373,6 +373,29 @@ static inline Direction _unitIjkToDigit(const CoordIJK *ijk) {
 }
 
 /**
+ * Divides by 7, rounding to the nearest integer.
+ *
+ * Same result as lround(n * M_ONESEVENTH), without going through floating
+ * point. n / 7 is never halfway between two integers, so there are no ties.
+ *
+ * @param n The value to divide. n + 3 and n - 3 must not overflow.
+ */
+static inline int _roundDiv7(int n) { return (n + (n < 0 ? -3 : 3)) / 7; }
+
+/**
+ * Divides by 7, rounding to the nearest integer, for any int.
+ *
+ * Same result as lround(n * M_ONESEVENTH), without going through floating
+ * point. Unlike _roundDiv7, this adds in 64 bits, so that inputs within 3 of
+ * INT32_MAX or INT32_MIN do not overflow.
+ *
+ * @param n The value to divide.
+ */
+static inline int _roundDiv7Wide(int n) {
+    return (int)(((int64_t)n + (n < 0 ? -3 : 3)) / 7);
+}
+
+/**
  * Returns non-zero if _upAp7 with the given input could have a signed integer
  * overflow.
  *
@@ -407,8 +430,8 @@ static inline H3Error _upAp7Checked(CoordIJK *ijk) {
         }
     }
 
-    ijk->i = (int)lround(((i * 3) - j) * M_ONESEVENTH);
-    ijk->j = (int)lround((i + (j * 2)) * M_ONESEVENTH);
+    ijk->i = _roundDiv7Wide((i * 3) - j);
+    ijk->j = _roundDiv7Wide(i + (j * 2));
     ijk->k = 0;
 
     // Expected not to be reachable, because max + min or max - min would need
@@ -455,8 +478,8 @@ static inline H3Error _upAp7rChecked(CoordIJK *ijk) {
         }
     }
 
-    ijk->i = (int)lround(((i * 2) + j) * M_ONESEVENTH);
-    ijk->j = (int)lround(((j * 3) - i) * M_ONESEVENTH);
+    ijk->i = _roundDiv7Wide((i * 2) + j);
+    ijk->j = _roundDiv7Wide((j * 3) - i);
     ijk->k = 0;
 
     // Expected not to be reachable, because max + min or max - min would need
@@ -467,16 +490,6 @@ static inline H3Error _upAp7rChecked(CoordIJK *ijk) {
     _ijkNormalize(ijk);
     return E_SUCCESS;
 }
-
-/**
- * Divides by 7, rounding to the nearest integer.
- *
- * Same result as lround(n * M_ONESEVENTH), without going through floating
- * point. n / 7 is never halfway between two integers, so there are no ties.
- *
- * @param n The value to divide. n + 3 and n - 3 must not overflow.
- */
-static inline int _roundDiv7(int n) { return (n + (n < 0 ? -3 : 3)) / 7; }
 
 /**
  * Find the normalized ijk coordinates of the indexing parent of a cell in a
