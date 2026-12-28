@@ -382,6 +382,22 @@ DECLSPEC double H3_EXPORT(greatCircleDistanceM)(const LatLng *a,
                                                 const LatLng *b);
 /** @} */
 
+/** @defgroup getResStats getResStats
+ * Functions for getResStats
+ * @{
+ */
+/** @brief Stats for a specific resolution (Area in Km2) */
+typedef struct {
+    double minArea;
+    double maxArea;
+    double meanArea;
+    double stddevArea;
+} H3ResStats;
+
+DECLSPEC H3Error H3_EXPORT(getHexagonAreaStatsKm2)(int res, H3ResStats *out);
+DECLSPEC H3Error H3_EXPORT(getPentagonAreaStatsKm2)(int res, H3ResStats *out);
+/** @} */
+
 /** @defgroup getHexagonAreaAvg getHexagonAreaAvg
  * Functions for getHexagonAreaAvg
  * @{
