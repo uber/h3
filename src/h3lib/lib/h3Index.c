@@ -451,22 +451,12 @@ static bool _hasChildAtRes(H3Index h, int childRes) {
 /**
  * 7 to the power of each number of resolutions, from 0 through MAX_H3_RES.
  */
-static const int64_t POWERS_OF_7[MAX_H3_RES + 1] = {INT64_C(1),
-                                                    INT64_C(7),
-                                                    INT64_C(49),
-                                                    INT64_C(343),
-                                                    INT64_C(2401),
-                                                    INT64_C(16807),
-                                                    INT64_C(117649),
-                                                    INT64_C(823543),
-                                                    INT64_C(5764801),
-                                                    INT64_C(40353607),
-                                                    INT64_C(282475249),
-                                                    INT64_C(1977326743),
-                                                    INT64_C(13841287201),
-                                                    INT64_C(96889010407),
-                                                    INT64_C(678223072849),
-                                                    INT64_C(4747561509943)};
+static const int64_t POWERS_OF_7[MAX_H3_RES + 1] = {
+    1,           7,           49,           343,
+    2401,        16807,       117649,       823543,
+    5764801,     40353607,    282475249,    1977326743,
+    13841287201, 96889010407, 678223072849, 4747561509943,
+};
 
 /**
  * cellToChildrenSize returns the exact number of children for a cell at a
