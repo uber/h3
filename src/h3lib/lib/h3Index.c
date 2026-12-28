@@ -449,6 +449,16 @@ static bool _hasChildAtRes(H3Index h, int childRes) {
 }
 
 /**
+ * 7 to the power of each number of resolutions, from 0 through MAX_H3_RES.
+ */
+static const int64_t POWERS_OF_7[MAX_H3_RES + 1] = {
+    1,           7,           49,           343,
+    2401,        16807,       117649,       823543,
+    5764801,     40353607,    282475249,    1977326743,
+    13841287201, 96889010407, 678223072849, 4747561509943,
+};
+
+/**
  * cellToChildrenSize returns the exact number of children for a cell at a
  * given child resolution.
  *
@@ -463,9 +473,9 @@ H3Error H3_EXPORT(cellToChildrenSize)(H3Index h, int childRes, int64_t *out) {
     int n = childRes - H3_GET_RESOLUTION(h);
 
     if (H3_EXPORT(isPentagon)(h)) {
-        *out = 1 + 5 * (_ipow(7, n) - 1) / 6;
+        *out = 1 + 5 * (POWERS_OF_7[n] - 1) / 6;
     } else {
-        *out = _ipow(7, n);
+        *out = POWERS_OF_7[n];
     }
     return E_SUCCESS;
 }
@@ -1421,7 +1431,7 @@ H3Error H3_EXPORT(cellToChildPos)(H3Index child, int parentRes, int64_t *out) {
             int digit =
                 parentIsPentagon && rawDigit > 0 ? rawDigit - 1 : rawDigit;
             if (digit != CENTER_DIGIT) {
-                int64_t hexChildCount = _ipow(7, childRes - res);
+                int64_t hexChildCount = POWERS_OF_7[childRes - res];
                 // The offset for the 0-digit slot depends on whether the
                 // current index is the child of a pentagon. If so, the offset
                 // is based on the count of pentagon children, otherwise,
@@ -1443,7 +1453,7 @@ H3Error H3_EXPORT(cellToChildPos)(H3Index child, int parentRes, int64_t *out) {
             if (digit == INVALID_DIGIT) {
                 return E_CELL_INVALID;
             }
-            *out += digit * _ipow(7, childRes - res);
+            *out += digit * POWERS_OF_7[childRes - res];
         }
     }
 
@@ -1493,7 +1503,7 @@ H3Error H3_EXPORT(childPosToCell)(int64_t childPos, H3Index parent,
         // are different
         bool inPent = true;
         for (int res = 1; res <= resOffset; res++) {
-            int64_t resWidth = _ipow(7, resOffset - res);
+            int64_t resWidth = POWERS_OF_7[resOffset - res];
             if (inPent) {
                 // While we are inside a parent pentagon, we need to check if
                 // this cell is a pentagon, and if not, we need to offset its
@@ -1515,11 +1525,12 @@ H3Error H3_EXPORT(childPosToCell)(int64_t childPos, H3Index parent,
             }
         }
     } else {
-        // Hexagon tile logic. Offsets are simple powers of 7
-        for (int res = 1; res <= resOffset; res++) {
-            int64_t resWidth = _ipow(7, resOffset - res);
-            H3_SET_INDEX_DIGIT(*child, parentRes + res, idx / resWidth);
-            idx %= resWidth;
+        // Hexagon tile logic. The digits of the child are the base 7 digits
+        // of the position. Take them from the finest resolution up, so that
+        // each step divides by the constant 7.
+        for (int res = childRes; res > parentRes; res--) {
+            H3_SET_INDEX_DIGIT(*child, res, idx % 7);
+            idx /= 7;
         }
     }
 
