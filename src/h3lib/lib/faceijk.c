@@ -64,52 +64,6 @@ static const Vec3d faceCenterPoint[NUM_ICOSA_FACES] = {
     {-0.1092625278784796, 0.4811951572873210, -0.8697775121287253},   // face 19
 };
 
-/** @brief icosahedron face ijk axes as azimuth in radians from face center to
- * vertex 0/1/2 respectively
- */
-static const double faceAxesAzRadsCII[NUM_ICOSA_FACES][3] = {
-    {5.619958268523939882, 3.525563166130744542,
-     1.431168063737548730},  // face  0
-    {5.760339081714187279, 3.665943979320991689,
-     1.571548876927796127},  // face  1
-    {0.780213654393430055, 4.969003859179821079,
-     2.874608756786625655},  // face  2
-    {0.430469363979999913, 4.619259568766391033,
-     2.524864466373195467},  // face  3
-    {6.130269123335111400, 4.035874020941915804,
-     1.941478918548720291},  // face  4
-    {2.692877706530642877, 0.598482604137447119,
-     4.787272808923838195},  // face  5
-    {2.982963003477243874, 0.888567901084048369,
-     5.077358105870439581},  // face  6
-    {3.532912002790141181, 1.438516900396945656,
-     5.627307105183336758},  // face  7
-    {3.494305004259568154, 1.399909901866372864,
-     5.588700106652763840},  // face  8
-    {3.003214169499538391, 0.908819067106342928,
-     5.097609271892733906},  // face  9
-    {5.930472956509811562, 3.836077854116615875,
-     1.741682751723420374},  // face 10
-    {0.138378484090254847, 4.327168688876645809,
-     2.232773586483450311},  // face 11
-    {0.448714947059150361, 4.637505151845541521,
-     2.543110049452346120},  // face 12
-    {0.158629650112549365, 4.347419854898940135,
-     2.253024752505744869},  // face 13
-    {5.891865957979238535, 3.797470855586042958,
-     1.703075753192847583},  // face 14
-    {2.711123289609793325, 0.616728187216597771,
-     4.805518392002988683},  // face 15
-    {3.294508837434268316, 1.200113735041072948,
-     5.388903939827463911},  // face 16
-    {3.804819692245439833, 1.710424589852244509,
-     5.899214794638635174},  // face 17
-    {3.664438879055192436, 1.570043776661997111,
-     5.758833981448388027},  // face 18
-    {2.361378999196363184, 0.266983896803167583,
-     4.455774101589558636},  // face 19
-};
-
 /** @brief Definition of which faces neighbor each other. */
 static const FaceOrientIJK faceNeighbors[NUM_ICOSA_FACES][4] = {
     {
@@ -366,24 +320,6 @@ void _vec3ToFaceIjk(Vec3d p, int res, FaceIJK *h) {
 }
 
 /**
- * Compute the local north and east directions on the tangent plane
- * at a point on the unit sphere.
- *
- * Will not work if p is at a pole, but icosahedron face centers
- * are never at the poles.
- *
- * @param p Unit vector on the sphere.
- * @param north Output: local north direction on tangent plane.
- * @param east Output: local east direction on tangent plane.
- */
-static inline void _vec3TangentBasis(Vec3d p, Vec3d *north, Vec3d *east) {
-    Vec3d northPole = {0.0, 0.0, 1.0};
-    *north = vec3LinComb(1.0, northPole, -vec3Dot(northPole, p), p);
-    vec3Normalize(north);
-    *east = vec3Cross(*north, p);
-}
-
-/**
  * Encodes a coordinate on the sphere to the corresponding icosahedral face and
  * containing 2D hex coordinates relative to that face center.
  *
@@ -435,50 +371,32 @@ static void _vec3ToHex2d(const Vec3d *p, int res, int *face, Vec2d *v) {
  */
 static void _hex2dToVec3(const Vec2d *v, int face, int res, int substrate,
                          Vec3d *v3) {
-    // calculate (r, theta) in hex2d
-    double r = _v2dMag(v);
+    // hex2d coordinates relative to the Class II i-axis
+    double x = v->x;
+    double y = v->y;
 
-    if (r < EPSILON) {
-        *v3 = faceCenterPoint[face];
-        return;
-    }
-
-    double theta = atan2(v->y, v->x);
-
-    // scale for current resolution length u
-    for (int i = 0; i < res; i++) r *= M_RSQRT7;
-
-    // scale accordingly if this is a substrate grid
-    if (substrate) {
-        r *= M_ONETHIRD;
-        // Never occurs because every case where this function is called with
-        // substrate=1, the res has been adjusted by _faceIjkPentToVerts, which
-        // adjusts the res by +1, making it no longer Class III.
-        if (NEVER(isResolutionClassIII(res))) {
-            r *= M_RSQRT7;
-        }
-    }
-
-    r *= RES0_U_GNOMONIC;
-
-    // perform inverse gnomonic scaling of r
-    r = atan(r);
-
-    // adjust theta for Class III
+    // adjust for Class III
     // if a substrate grid, then it's already been adjusted for Class III
-    if (!substrate && isResolutionClassIII(res))
-        theta = _posAngleRads(theta + M_AP7_ROT_RADS);
+    if (!substrate && isResolutionClassIII(res)) {
+        x = M_RSQRT7 * (v->x * M_COS_AP7_ROT - v->y * M_SIN_AP7_ROT);
+        y = M_RSQRT7 * (v->y * M_COS_AP7_ROT + v->x * M_SIN_AP7_ROT);
+    }
 
-    // find theta as an azimuth
-    theta = _posAngleRads(faceAxesAzRadsCII[face][0] - theta);
+    // scale for current resolution length u, and if this is a substrate grid,
+    // which is always at a Class II resolution
+    double scale = RES0_U_GNOMONIC / unitScaleByCIIres[res - res % 2];
+    if (substrate) scale *= M_ONETHIRD;
+    x *= scale * 1.5;
+    y *= scale * M_SIN60;
 
-    // now find the point at (r,theta) from the face center
-    Vec3d northDir, eastDir;
-    _vec3TangentBasis(faceCenterPoint[face], &northDir, &eastDir);
-
-    Vec3d dir = vec3LinComb(cos(theta), northDir, sin(theta), eastDir);
-
-    *v3 = vec3LinComb(cos(r), faceCenterPoint[face], sin(r), dir);
+    // inverse gnomonic projection: the point on the face plane is the face
+    // center plus x and y along the face axes. The centers of the IJ and KI
+    // neighboring faces lie 60 degrees either side of the Class II i-axis.
+    Vec3d ij = faceCenterPoint[faceNeighbors[face][IJ].face];
+    Vec3d ki = faceCenterPoint[faceNeighbors[face][KI].face];
+    *v3 =
+        vec3LinComb(1.0 - 2.0 * M_COS_NEIGHBOR_FACE * x, faceCenterPoint[face],
+                    1.0, vec3LinComb(x + y, ij, x - y, ki));
     vec3Normalize(v3);
 }
 

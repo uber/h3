@@ -12,6 +12,7 @@ The public API of this library consists of the functions declared in file
 ### Changed
 - `latLngToCell` is faster at finer resolutions: `_upAp7` and `_upAp7r` round with integer arithmetic instead of `lround`. (#1345)
 - `latLngToCell` is faster at every resolution: the projection onto the icosahedron face uses dot products instead of trigonometric functions. A point within floating point error of a cell edge may be assigned to the cell on the other side of that edge than before. (#1393)
+- `cellToLatLng` and `cellToBoundary` are faster: the projection from the icosahedron face to the sphere uses the neighboring face centers instead of trigonometric functions. Coordinates may differ from earlier versions in the last bits. (#TBD)
 
 ### Fixed
 - `areNeighborCells` returns `E_CELL_INVALID` for more invalid cells that share a parent with the other cell, including at resolution 1, rather than reporting them as neighbors. (#1330, #1331)
