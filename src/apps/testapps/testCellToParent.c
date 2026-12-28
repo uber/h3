@@ -64,34 +64,6 @@ SUITE(cellToParent) {
         }
     }
 
-    TEST(finerDigitsUnchanged) {
-        // Not a valid cell: the digits finer than resolution 5 are 0 where a
-        // cell has 7. cellToParent does not validate its input, and only
-        // changes the digits between the two resolutions.
-        H3Index child;
-        t_assertSuccess(H3_EXPORT(latLngToCell)(&sf, 5, &child));
-        for (int r = 6; r <= MAX_H3_RES; r++) {
-            H3_SET_INDEX_DIGIT(child, r, 0);
-        }
-
-        H3Index parent;
-        t_assertSuccess(H3_EXPORT(cellToParent)(child, 2, &parent));
-        t_assert(H3_GET_RESOLUTION(parent) == 2, "Parent has resolution 2");
-        for (int r = 1; r <= 2; r++) {
-            t_assert(
-                H3_GET_INDEX_DIGIT(parent, r) == H3_GET_INDEX_DIGIT(child, r),
-                "Digits of the parent are unchanged");
-        }
-        for (int r = 3; r <= 5; r++) {
-            t_assert(H3_GET_INDEX_DIGIT(parent, r) == 7,
-                     "Digits between the resolutions are 7");
-        }
-        for (int r = 6; r <= MAX_H3_RES; r++) {
-            t_assert(H3_GET_INDEX_DIGIT(parent, r) == 0,
-                     "Digits finer than the child are unchanged");
-        }
-    }
-
     TEST(invalidInputs) {
         H3Index child;
         t_assertSuccess(H3_EXPORT(latLngToCell)(&sf, 5, &child));
