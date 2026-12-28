@@ -257,4 +257,18 @@ SUITE(polygonToCells_reported) {
             H3_EXPORT(polygonToCells)(&withHole, 6, 0, out) == E_LATLNG_DOMAIN,
             "polygonToCells should reject out-of-range hole vertices");
     }
+
+    TEST(nonFiniteLatLngLeftToSizeEstimate) {
+        // Non-finite vertices are skipped by the lat/lng range check and
+        // handled by the existing size estimate, so the range check itself
+        // must not report E_LATLNG_DOMAIN for them.
+        LatLng verts[] = {{0.0 / 0.0, 0}, {0, 0}, {0.1, 0.1}};
+        GeoLoop loop = {.numVerts = 3, .verts = verts};
+        GeoPolygon geoPolygon = {.geoloop = loop, .numHoles = 0, .holes = NULL};
+
+        int64_t sz = 0;
+        t_assert(H3_EXPORT(maxPolygonToCellsSize)(&geoPolygon, 6, 0, &sz) !=
+                     E_LATLNG_DOMAIN,
+                 "non-finite vertex should not trigger the range check");
+    }
 }
