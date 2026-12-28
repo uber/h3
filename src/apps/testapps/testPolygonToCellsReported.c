@@ -218,15 +218,57 @@ SUITE(polygonToCells_reported) {
         geoPolygon.geoloop.numVerts = 2;
         geoPolygon.geoloop.verts = verts;
 
-        int64_t sz;
-        t_assertSuccess(
-            H3_EXPORT(maxPolygonToCellsSize)(&geoPolygon, res, 0, &sz));
-        // Exact output count is not important, since it will fail
-        t_assert(sz >= 0, "Expected some output count");
-        H3Index *out = calloc(sz, sizeof(H3Index));
+        // Out-of-range longitudes are rejected up front, before tracing
+        // (see outOfRangeLatLngRejected), so the lineHexEstimate path is
+        // no longer reached here.
+        int64_t sz = 0;
+        t_assert(H3_EXPORT(maxPolygonToCellsSize)(&geoPolygon, res, 0, &sz) ==
+                     E_LATLNG_DOMAIN,
+                 "failed");
+        H3Index out[1] = {0};
         t_assert(H3_EXPORT(polygonToCells)(&geoPolygon, res, 0, out) ==
                      E_LATLNG_DOMAIN,
                  "failed");
-        free(out);
+    }
+
+    TEST(outOfRangeLatLngRejected) {
+        // Vertices outside the lat/lng domain made polygonToCells run for
+        // minutes (uber/h3#1387). They must be rejected before any tracing.
+        LatLng verts[] = {{1.3e248, 0}, {0, 0}, {0.1, 0.1}};
+        GeoLoop loop = {.numVerts = 3, .verts = verts};
+        GeoPolygon geoPolygon = {.geoloop = loop, .numHoles = 0, .holes = NULL};
+
+        int64_t sz = 0;
+        t_assert(H3_EXPORT(maxPolygonToCellsSize)(&geoPolygon, 6, 0, &sz) ==
+                     E_LATLNG_DOMAIN,
+                 "maxPolygonToCellsSize should reject lat > pi/2");
+        H3Index out[1] = {0};
+        t_assert(H3_EXPORT(polygonToCells)(&geoPolygon, 6, 0, out) ==
+                     E_LATLNG_DOMAIN,
+                 "polygonToCells should reject lat > pi/2");
+
+        LatLng holeVerts[] = {{0, 0}, {0, 0.1}, {0.1, 0.1}};
+        GeoLoop hole = {.numVerts = 3, .verts = holeVerts};
+        GeoPolygon withHole = {.geoloop = {.numVerts = 3, .verts = holeVerts},
+                               .numHoles = 1,
+                               .holes = &hole};
+        withHole.holes[0].verts = verts;
+        t_assert(
+            H3_EXPORT(polygonToCells)(&withHole, 6, 0, out) == E_LATLNG_DOMAIN,
+            "polygonToCells should reject out-of-range hole vertices");
+    }
+
+    TEST(nonFiniteLatLngLeftToSizeEstimate) {
+        // Non-finite vertices are skipped by the lat/lng range check and
+        // handled by the existing size estimate, so the range check itself
+        // must not report E_LATLNG_DOMAIN for them.
+        LatLng verts[] = {{0.0 / 0.0, 0}, {0, 0}, {0.1, 0.1}};
+        GeoLoop loop = {.numVerts = 3, .verts = verts};
+        GeoPolygon geoPolygon = {.geoloop = loop, .numHoles = 0, .holes = NULL};
+
+        int64_t sz = 0;
+        t_assert(H3_EXPORT(maxPolygonToCellsSize)(&geoPolygon, 6, 0, &sz) !=
+                     E_LATLNG_DOMAIN,
+                 "non-finite vertex should not trigger the range check");
     }
 }
