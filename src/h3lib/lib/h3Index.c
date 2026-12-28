@@ -424,9 +424,13 @@ H3Error H3_EXPORT(cellToParent)(H3Index h, int parentRes, H3Index *out) {
         return E_SUCCESS;
     }
     H3Index parentH = H3_SET_RESOLUTION(h, parentRes);
-    for (int i = parentRes + 1; i <= childRes; i++) {
-        H3_SET_INDEX_DIGIT(parentH, i, H3_DIGIT_MASK);
-    }
+    // Set digits parentRes + 1 through childRes to 7 (H3_DIGIT_MASK) with a
+    // single mask rather than one digit at a time. There are between 1 and 15
+    // such digits, so neither shift reaches 64 bits. Digits finer than
+    // childRes are left as they are.
+    H3Index digits =
+        (UINT64_C(1) << (H3_PER_DIGIT_OFFSET * (childRes - parentRes))) - 1;
+    parentH |= digits << (H3_PER_DIGIT_OFFSET * (MAX_H3_RES - childRes));
     *out = parentH;
     return E_SUCCESS;
 }
