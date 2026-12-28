@@ -11,7 +11,7 @@ The public API of this library consists of the functions declared in file
 
 ### Changed
 - `latLngToCell` is faster at finer resolutions: `_upAp7` and `_upAp7r` round with integer arithmetic instead of `lround`. (#1345)
-- `cellToChildPos`, `childPosToCell` and `cellToChildrenSize` are faster: powers of 7 come from a table, and `childPosToCell` divides by the constant 7 for children of hexagons.
+- `cellToChildPos`, `childPosToCell` and `cellToChildrenSize` are faster: powers of 7 come from a table, and `childPosToCell` divides by the constant 7 for children of hexagons. (#1396)
 
 ### Fixed
 - `areNeighborCells` returns `E_CELL_INVALID` for more invalid cells that share a parent with the other cell, including at resolution 1, rather than reporting them as neighbors. (#1330, #1331)
