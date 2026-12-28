@@ -21,15 +21,14 @@
 #include "constants.h"
 #include "coordijk.h"
 #include "faceijk.h"
+#include "h3Index.h"
 #include "test.h"
 #include "vec3d.h"
 
 SUITE(faceIjkInternal) {
     TEST(vec3ToFaceIjk_cellCenters) {
         // The center of a cell projects back to the face and coordinates of
-        // that cell. _faceIjkToVec3 takes its axes from the azimuth table and
-        // _vec3ToFaceIjk from the neighboring face centers, so this checks
-        // one against the other on every face.
+        // that cell, on every face.
         for (int face = 0; face < NUM_ICOSA_FACES; face++) {
             for (int res = 0; res <= MAX_H3_RES; res++) {
                 // the coarsest faces are only a few cells across
@@ -92,6 +91,86 @@ SUITE(faceIjkInternal) {
                         t_assert(out.face == face, "got expected face");
                         t_assert(_ijkMatches(&out.coord, &b.coord),
                                  "point on the far side of the edge");
+                    }
+                }
+            }
+        }
+    }
+
+    TEST(faceIjkToVec3_faceCornersAndEdges) {
+        // The corners of a face and the midpoints of its edges are cell
+        // centers in every Class II resolution. A corner belongs to five
+        // faces and an edge to two, and each of those faces must put the
+        // point at the same place on the sphere.
+        int maxDim = 2;
+        for (int res = 0; res <= MAX_H3_RES; res += 2) {
+            Vec3d corners[NUM_ICOSA_FACES * 3];
+            Vec3d midpoints[NUM_ICOSA_FACES * 3];
+            for (int face = 0; face < NUM_ICOSA_FACES; face++) {
+                FaceIJK corner[3] = {{face, {maxDim, 0, 0}},
+                                     {face, {0, maxDim, 0}},
+                                     {face, {0, 0, maxDim}}};
+                FaceIJK midpoint[3] = {{face, {maxDim / 2, maxDim / 2, 0}},
+                                       {face, {0, maxDim / 2, maxDim / 2}},
+                                       {face, {maxDim / 2, 0, maxDim / 2}}};
+                for (int n = 0; n < 3; n++) {
+                    _faceIjkToVec3(&corner[n], res, &corners[face * 3 + n]);
+                    _faceIjkToVec3(&midpoint[n], res, &midpoints[face * 3 + n]);
+                }
+                // the i, j and k corners are counter-clockwise seen from
+                // outside the sphere
+                t_assert(
+                    vec3Dot(vec3Cross(corners[face * 3], corners[face * 3 + 1]),
+                            corners[face * 3 + 2]) > 0.0,
+                    "face corners are counter-clockwise");
+            }
+            for (int a = 0; a < NUM_ICOSA_FACES * 3; a++) {
+                int sameCorner = 0;
+                int sameMidpoint = 0;
+                for (int b = 0; b < NUM_ICOSA_FACES * 3; b++) {
+                    if (vec3DistSq(corners[a], corners[b]) < 1e-28)
+                        sameCorner++;
+                    if (vec3DistSq(midpoints[a], midpoints[b]) < 1e-28)
+                        sameMidpoint++;
+                }
+                t_assert(sameCorner == 5, "five faces agree on a corner");
+                t_assert(sameMidpoint == 2, "two faces agree on an edge");
+            }
+            maxDim *= 7;
+        }
+    }
+
+    TEST(faceIjkToVec3_centerChild) {
+        // A cell and its center child at the next resolution have the same
+        // center. The child is in a grid that is finer by sqrt(7) and rotated
+        // one way or the other, so this checks the scale and the Class III
+        // rotation of every resolution against its neighbors.
+        for (int face = 0; face < NUM_ICOSA_FACES; face++) {
+            for (int res = 0; res < MAX_H3_RES; res++) {
+                // the coarsest faces are only a few cells across
+                int maxSum = res < 2 ? 1 : 3;
+                for (int i = 0; i <= maxSum; i++) {
+                    for (int j = 0; i + j <= maxSum; j++) {
+                        for (int k = 0; i + j + k <= maxSum; k++) {
+                            FaceIJK fijk = {face, {i, j, k}};
+                            _ijkNormalize(&fijk.coord);
+                            Vec3d center;
+                            _faceIjkToVec3(&fijk, res, &center);
+                            t_assert(fabs(vec3Norm(center) - 1.0) < 1e-15,
+                                     "cell center is a unit vector");
+
+                            FaceIJK child = fijk;
+                            if (isResolutionClassIII(res + 1)) {
+                                _downAp7(&child.coord);
+                            } else {
+                                _downAp7r(&child.coord);
+                            }
+                            Vec3d childCenter;
+                            _faceIjkToVec3(&child, res + 1, &childCenter);
+                            t_assert(
+                                vec3DistSq(center, childCenter) < 1e-28,
+                                "center child has the center of its parent");
+                        }
                     }
                 }
             }
