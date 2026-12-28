@@ -23,6 +23,7 @@
 
 #include "h3Index.h"
 #include "h3api.h"
+#include "mathExtensions.h"
 #include "test.h"
 #include "utility.h"
 
@@ -55,7 +56,113 @@ static void childPos_assertions(H3Index h3) {
     }
 }
 
+/**
+ * Check one position among the children of `parent` at `childRes`, without
+ * listing the children: the cell at that position is a valid child of the
+ * parent, converts back to the same position, and comes after the cell at the
+ * previous position.
+ */
+static void childPos_assertPosition(H3Index parent, int childRes,
+                                    int64_t childPos) {
+    int parentRes = H3_GET_RESOLUTION(parent);
+
+    H3Index cell;
+    t_assertSuccess(
+        H3_EXPORT(childPosToCell)(childPos, parent, childRes, &cell));
+    t_assert(H3_EXPORT(isValidCell)(cell), "cell is valid");
+    t_assert(H3_GET_RESOLUTION(cell) == childRes, "cell has the resolution");
+
+    H3Index cellParent;
+    t_assertSuccess(H3_EXPORT(cellToParent)(cell, parentRes, &cellParent));
+    t_assert(cellParent == parent, "cell is a child of the parent");
+
+    int64_t roundTrip;
+    t_assertSuccess(H3_EXPORT(cellToChildPos)(cell, parentRes, &roundTrip));
+    t_assert(roundTrip == childPos, "cell converts back to the position");
+
+    if (!H3_EXPORT(isPentagon)(parent)) {
+        // The digits of a hexagon's child are the base 7 digits of the
+        // position, most significant first.
+        for (int r = parentRes + 1; r <= childRes; r++) {
+            int64_t digit = (childPos / _ipow(7, childRes - r)) % 7;
+            t_assert(H3_GET_INDEX_DIGIT(cell, r) == digit,
+                     "digit matches the base 7 digit of the position");
+        }
+    }
+
+    if (childPos > 0) {
+        H3Index previous;
+        t_assertSuccess(H3_EXPORT(childPosToCell)(childPos - 1, parent,
+                                                  childRes, &previous));
+        t_assert(previous < cell, "positions are in index order");
+    }
+}
+
+/**
+ * Check positions spread over the children of `parent` at every finer
+ * resolution, including the first, the last, and those on either side of
+ * each power of 7 and each count of pentagon children.
+ */
+static void childPos_assertSampledPositions(H3Index parent) {
+    int parentRes = H3_GET_RESOLUTION(parent);
+
+    for (int childRes = parentRes; childRes <= MAX_H3_RES; childRes++) {
+        int64_t numChildren;
+        t_assertSuccess(
+            H3_EXPORT(cellToChildrenSize)(parent, childRes, &numChildren));
+
+        childPos_assertPosition(parent, childRes, 0);
+        childPos_assertPosition(parent, childRes, numChildren / 2);
+        childPos_assertPosition(parent, childRes, numChildren - 1);
+
+        for (int n = 0; n <= childRes - parentRes; n++) {
+            int64_t hexChildren = _ipow(7, n);
+            int64_t pentChildren = 1 + 5 * (hexChildren - 1) / 6;
+            int64_t positions[] = {
+                hexChildren - 1,  hexChildren,         hexChildren + 1,
+                pentChildren - 1, pentChildren,        pentChildren + 1,
+                2 * hexChildren,  3 * hexChildren - 1, 6 * hexChildren - 1};
+            for (size_t i = 0; i < sizeof(positions) / sizeof(positions[0]);
+                 i++) {
+                if (positions[i] >= 0 && positions[i] < numChildren) {
+                    childPos_assertPosition(parent, childRes, positions[i]);
+                }
+            }
+        }
+
+        H3Index cell;
+        t_assert(H3_EXPORT(childPosToCell)(numChildren, parent, childRes,
+                                           &cell) == E_DOMAIN,
+                 "position past the last child is an error");
+    }
+}
+
 SUITE(cellToChildPos) {
+    TEST(childPos_allResolutions) {
+        // A hexagon, a pentagon, and a hexagon child of a pentagon, at every
+        // resolution, with children at every finer resolution. The exhaustive
+        // test below only reaches children up to 3 resolutions finer.
+        H3Index hexagon = 0x8f283080dcb019a;
+        H3Index pentagon = 0x8f0800000000000;
+        H3Index pentagonChild = 0x8f0800000000002;
+
+        for (int parentRes = 0; parentRes <= MAX_H3_RES; parentRes++) {
+            H3Index parent;
+            t_assertSuccess(
+                H3_EXPORT(cellToParent)(hexagon, parentRes, &parent));
+            childPos_assertSampledPositions(parent);
+
+            t_assertSuccess(
+                H3_EXPORT(cellToParent)(pentagon, parentRes, &parent));
+            t_assert(H3_EXPORT(isPentagon)(parent), "parent is a pentagon");
+            childPos_assertSampledPositions(parent);
+
+            t_assertSuccess(
+                H3_EXPORT(cellToParent)(pentagonChild, parentRes, &parent));
+            childPos_assertSampledPositions(parent);
+        }
+    }
+
     TEST(childPos_correctness) {
         iterateAllIndexesAtRes(0, childPos_assertions);
         iterateAllIndexesAtRes(1, childPos_assertions);
