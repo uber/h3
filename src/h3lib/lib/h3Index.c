@@ -424,9 +424,9 @@ H3Error H3_EXPORT(cellToParent)(H3Index h, int parentRes, H3Index *out) {
         return E_SUCCESS;
     }
     H3Index parentH = H3_SET_RESOLUTION(h, parentRes);
-    for (int i = parentRes + 1; i <= childRes; i++) {
-        H3_SET_INDEX_DIGIT(parentH, i, H3_DIGIT_MASK);
-    }
+    H3Index digits =
+        (UINT64_C(1) << (H3_PER_DIGIT_OFFSET * (childRes - parentRes))) - 1;
+    parentH |= digits << (H3_PER_DIGIT_OFFSET * (MAX_H3_RES - childRes));
     *out = parentH;
     return E_SUCCESS;
 }

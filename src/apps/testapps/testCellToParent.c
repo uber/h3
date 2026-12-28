@@ -40,6 +40,30 @@ SUITE(cellToParent) {
         }
     }
 
+    TEST(matchesDigitByDigit) {
+        // cellToParent sets every digit below the parent resolution with one
+        // mask. Check it against setting those digits one at a time, for
+        // every pair of resolutions.
+        H3Index child;
+        H3Index parent;
+
+        for (int res = 0; res <= MAX_H3_RES; res++) {
+            t_assertSuccess(H3_EXPORT(latLngToCell)(&sf, res, &child));
+            for (int parentRes = 0; parentRes <= res; parentRes++) {
+                H3Index expected = child;
+                H3_SET_RESOLUTION(expected, parentRes);
+                for (int r = parentRes + 1; r <= res; r++) {
+                    H3_SET_INDEX_DIGIT(expected, r, H3_DIGIT_MASK);
+                }
+
+                t_assertSuccess(
+                    H3_EXPORT(cellToParent)(child, parentRes, &parent));
+                t_assert(parent == expected, "Got expected parent");
+                t_assert(H3_EXPORT(isValidCell)(parent), "Parent is valid");
+            }
+        }
+    }
+
     TEST(invalidInputs) {
         H3Index child;
         t_assertSuccess(H3_EXPORT(latLngToCell)(&sf, 5, &child));
