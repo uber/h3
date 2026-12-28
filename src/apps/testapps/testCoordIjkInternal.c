@@ -62,6 +62,62 @@ SUITE(coordIjkInternal) {
                  "matches at the smallest tested input");
     }
 
+    TEST(_roundDiv7Wide) {
+        for (int n = -10000; n <= 10000; n++) {
+            t_assert(_roundDiv7Wide(n) == (int)lround(n * M_ONESEVENTH),
+                     "matches floating point rounding");
+        }
+        // Unlike _roundDiv7, defined up to the ends of the range of int
+        for (int offset = 0; offset <= 10000; offset++) {
+            int high = INT32_MAX - offset;
+            int low = INT32_MIN + offset;
+            t_assert(_roundDiv7Wide(high) == (int)lround(high * M_ONESEVENTH),
+                     "matches floating point rounding near INT32_MAX");
+            t_assert(_roundDiv7Wide(low) == (int)lround(low * M_ONESEVENTH),
+                     "matches floating point rounding near INT32_MIN");
+        }
+    }
+
+    TEST(_upAp7Checked_matchesUpAp7) {
+        for (int i = 0; i <= 60; i++) {
+            for (int j = 0; j <= 60; j++) {
+                for (int k = 0; k <= 2; k++) {
+                    CoordIJK checked = {i, j, k};
+                    CoordIJK unchecked = {i, j, k};
+                    t_assertSuccess(_upAp7Checked(&checked));
+                    _upAp7(&unchecked);
+                    t_assert(_ijkMatches(&checked, &unchecked),
+                             "_upAp7Checked matches _upAp7");
+
+                    _setIJK(&checked, i, j, k);
+                    _setIJK(&unchecked, i, j, k);
+                    t_assertSuccess(_upAp7rChecked(&checked));
+                    _upAp7r(&unchecked);
+                    t_assert(_ijkMatches(&checked, &unchecked),
+                             "_upAp7rChecked matches _upAp7r");
+                }
+            }
+        }
+    }
+
+    TEST(_upAp7Checked_largestInput) {
+        // (i * 3) - j is INT32_MAX - 1 here: adding 3 to round it would
+        // overflow an int.
+        CoordIJK ijk = {INT32_MAX / 3, 0, 0};
+        CoordIJK expected = {306783378, 102261126, 0};
+        t_assertSuccess(_upAp7Checked(&ijk));
+        t_assert(_ijkMatches(&ijk, &expected), "matches at the largest input");
+    }
+
+    TEST(_upAp7rChecked_largestInput) {
+        // (j * 3) - i is INT32_MAX - 1 here: adding 3 to round it would
+        // overflow an int.
+        CoordIJK ijk = {0, INT32_MAX / 3, 0};
+        CoordIJK expected = {102261126, 306783378, 0};
+        t_assertSuccess(_upAp7rChecked(&ijk));
+        t_assert(_ijkMatches(&ijk, &expected), "matches at the largest input");
+    }
+
     TEST(_upAp7Checked) {
         CoordIJK ijk;
 

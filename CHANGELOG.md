@@ -11,6 +11,7 @@ The public API of this library consists of the functions declared in file
 
 ### Changed
 - `latLngToCell` is faster at finer resolutions: `_upAp7` and `_upAp7r` round with integer arithmetic instead of `lround`. (#1345)
+- `localIjToCell` and `gridPathCells` are faster: `_upAp7Checked` and `_upAp7rChecked` round with integer arithmetic instead of `lround`.
 
 ### Fixed
 - `areNeighborCells` returns `E_CELL_INVALID` for more invalid cells that share a parent with the other cell, including at resolution 1, rather than reporting them as neighbors. (#1330, #1331)
