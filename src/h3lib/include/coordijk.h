@@ -373,6 +373,16 @@ static inline Direction _unitIjkToDigit(const CoordIJK *ijk) {
 }
 
 /**
+ * Divides by 7, rounding to the nearest integer.
+ *
+ * Same result as lround(n * M_ONESEVENTH), without going through floating
+ * point. n / 7 is never halfway between two integers, so there are no ties.
+ *
+ * @param n The value to divide. n + 3 and n - 3 must not overflow.
+ */
+static inline int _roundDiv7(int n) { return (n + (n < 0 ? -3 : 3)) / 7; }
+
+/**
  * Divides by 7, rounding to the nearest integer, for any int.
  *
  * Same result as lround(n * M_ONESEVENTH), without going through floating
@@ -480,16 +490,6 @@ static inline H3Error _upAp7rChecked(CoordIJK *ijk) {
     _ijkNormalize(ijk);
     return E_SUCCESS;
 }
-
-/**
- * Divides by 7, rounding to the nearest integer.
- *
- * Same result as lround(n * M_ONESEVENTH), without going through floating
- * point. n / 7 is never halfway between two integers, so there are no ties.
- *
- * @param n The value to divide. n + 3 and n - 3 must not overflow.
- */
-static inline int _roundDiv7(int n) { return (n + (n < 0 ? -3 : 3)) / 7; }
 
 /**
  * Find the normalized ijk coordinates of the indexing parent of a cell in a
