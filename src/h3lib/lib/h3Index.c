@@ -449,8 +449,7 @@ static bool _hasChildAtRes(H3Index h, int childRes) {
 }
 
 /**
- * 7 to the power of each number of resolutions, from 0 through MAX_H3_RES:
- * the number of children that a hexagon has that many resolutions finer.
+ * 7 to the power of each number of resolutions, from 0 through MAX_H3_RES.
  */
 static const int64_t POWERS_OF_7[MAX_H3_RES + 1] = {INT64_C(1),
                                                     INT64_C(7),
