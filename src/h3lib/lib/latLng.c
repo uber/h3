@@ -333,3 +333,16 @@ H3Error H3_EXPORT(edgeLengthM)(H3Index edge, double *length) {
     *length = *length * 1000;
     return err;
 }
+
+H3Error H3_EXPORT(getHexagonAreaStatsKm2)(int res, H3ResStats *out) {
+    static const H3ResStats stats[] = {
+        {4.1061663345e+06, 4.9778070274e+06, 4.3574494161e+06, 3.2645565983e+05},
+        {4.4768420172e+05, 7.2948687528e+05, 6.0978844181e+05, 7.5620402639e+04},
+        {5.6786622889e+04, 1.0459980722e+05, 8.6801780399e+04, 1.1453234056e+04},
+        {7.7255057676e+03, 1.4950773301e+04, 1.2393434655e+04, 1.6507987010e+03},
+        {1.0840056354e+03, 2.1359869840e+03, 1.7703476545e+03, 2.3613969801e+02}
+    };
+    if (res < 0 || res > 4) return E_RES_DOMAIN;
+    *out = stats[res];
+    return E_SUCCESS;
+}
