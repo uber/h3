@@ -10,6 +10,7 @@ The public API of this library consists of the functions declared in file
 - Added `edgeToVertexes` to H3 CLI. (#1324)
 
 ### Changed
+- `cellsToMultiPolygon` and `cellsToLinkedMultiPolygon` pair edges by sorting instead of with a hash table, which is up to 40% faster and uses about 19% less peak memory on large inputs (#1254)
 - `latLngToCell` is faster at finer resolutions: `_upAp7` and `_upAp7r` round with integer arithmetic instead of `lround`. (#1345)
 
 ### Fixed
