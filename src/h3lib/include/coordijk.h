@@ -469,6 +469,16 @@ static inline H3Error _upAp7rChecked(CoordIJK *ijk) {
 }
 
 /**
+ * Divides by 7, rounding to the nearest integer.
+ *
+ * Same result as lround(n * M_ONESEVENTH), without going through floating
+ * point. n / 7 is never halfway between two integers, so there are no ties.
+ *
+ * @param n The value to divide. n + 3 and n - 3 must not overflow.
+ */
+static inline int _roundDiv7(int n) { return (n + (n < 0 ? -3 : 3)) / 7; }
+
+/**
  * Find the normalized ijk coordinates of the indexing parent of a cell in a
  * counter-clockwise aperture 7 grid. Works in place.
  *
@@ -479,8 +489,8 @@ static inline void _upAp7(CoordIJK *ijk) {
     int i = ijk->i - ijk->k;
     int j = ijk->j - ijk->k;
 
-    ijk->i = (int)lround((3 * i - j) * M_ONESEVENTH);
-    ijk->j = (int)lround((i + 2 * j) * M_ONESEVENTH);
+    ijk->i = _roundDiv7(3 * i - j);
+    ijk->j = _roundDiv7(i + 2 * j);
     ijk->k = 0;
     _ijkNormalize(ijk);
 }
@@ -496,8 +506,8 @@ static inline void _upAp7r(CoordIJK *ijk) {
     int i = ijk->i - ijk->k;
     int j = ijk->j - ijk->k;
 
-    ijk->i = (int)lround((2 * i + j) * M_ONESEVENTH);
-    ijk->j = (int)lround((3 * j - i) * M_ONESEVENTH);
+    ijk->i = _roundDiv7(2 * i + j);
+    ijk->j = _roundDiv7(3 * j - i);
     ijk->k = 0;
     _ijkNormalize(ijk);
 }

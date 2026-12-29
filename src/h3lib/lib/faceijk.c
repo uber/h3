@@ -781,9 +781,15 @@ void _faceIjkToCellBoundary(const FaceIJK *h, int res, int start, int length,
             If a point of intersection occurs at a hexagon vertex, then each
             adjacent hexagon edge will lie completely on a single icosahedron
             face, and no additional vertex is required.
+
+            Only the current vertex can be that vertex. A previous vertex on
+            the icosahedron edge has a FACE_EDGE overage, which is excluded
+            above, and any other vertex is at least a grid step away from the
+            edge.
             */
-            bool isIntersectionAtVertex = _v2dAlmostEquals(&orig2d0, &inter) ||
-                                          _v2dAlmostEquals(&orig2d1, &inter);
+            bool isIntersectionAtVertex =
+                NEVER(_v2dAlmostEquals(&orig2d0, &inter)) ||
+                _v2dAlmostEquals(&orig2d1, &inter);
             if (!isIntersectionAtVertex) {
                 Vec3d v3;
                 _hex2dToVec3(&inter, centerIJK.face, adjRes, 1, &v3);

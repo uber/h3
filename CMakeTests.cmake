@@ -193,11 +193,32 @@ foreach(file ${all_ic_files})
             ${file})
 endforeach()
 
-file(GLOB all_inspection_files tests/inputfiles/inspection/*.jsonl)
-foreach(file ${all_inspection_files})
-    add_h3_test_with_arg(testInspection src/apps/testapps/testInspection.c
-            ${file} File)
+# Conformance suite (dev-docs/conformance.md): one runner per record type,
+# run once per record file of its group, plus a check of the manifest.
+add_h3_test_with_arg(testConformanceManifest
+                     src/apps/testapps/testConformanceManifest.c
+                     ${CMAKE_CURRENT_SOURCE_DIR}/tests/inputfiles/manifest.json
+                     File)
+# The manifest's hashes are checked with CMake's own SHA-256.
+add_test(
+    NAME testConformanceManifestHashes
+    COMMAND
+        ${CMAKE_COMMAND}
+        -DMANIFEST=${CMAKE_CURRENT_SOURCE_DIR}/tests/inputfiles/manifest.json -P
+        ${CMAKE_CURRENT_SOURCE_DIR}/cmake/CheckConformanceHashes.cmake)
+set_tests_properties(testConformanceManifestHashes PROPERTIES LABELS File)
+
+file(GLOB conformance_files tests/inputfiles/inspection/*.jsonl)
+foreach(file ${conformance_files})
+    add_h3_test_with_arg(testConformanceInspection
+                         src/apps/testapps/testConformanceInspection.c ${file}
+                         File)
 endforeach()
+
+add_h3_test_with_arg(testConformanceFloatsCells
+                     src/apps/testapps/testConformanceFloatsCells.c
+                     ${CMAKE_CURRENT_SOURCE_DIR}/tests/inputfiles/floats/cells.jsonl
+                     File)
 
 file(GLOB all_centers tests/inputfiles/rand*centers.txt)
 foreach(file ${all_centers})

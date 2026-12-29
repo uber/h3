@@ -682,6 +682,29 @@ SUITE(polygonToCells) {
         free(hexagons);
     }
 
+    TEST(polygonToCells_edgeCellsExceedEstimate) {
+        // The edge from 3 to -3 radians of longitude makes the bounding box
+        // transmeridian and about 0.28 radians wide, so the size estimate is
+        // small. The other two edges are traced the long way around, through
+        // the prime meridian, and cross more cells than the estimate allows.
+        LatLng verts[] = {{0.0, -3.0}, {0.001, 0.0}, {0.0, 3.0}};
+        GeoPolygon polygon = {.geoloop = {.numVerts = 3, .verts = verts},
+                              .numHoles = 0};
+        int res = 0;
+
+        int64_t numHexagons;
+        t_assertSuccess(
+            H3_EXPORT(maxPolygonToCellsSize)(&polygon, res, 0, &numHexagons));
+        H3Index *hexagons = calloc(numHexagons, sizeof(H3Index));
+
+        t_assert(
+            H3_EXPORT(polygonToCells)(&polygon, res, 0, hexagons) == E_FAILED,
+            "polygonToCells fails when the edges of the polygon cross "
+            "more cells than the estimate");
+
+        free(hexagons);
+    }
+
     TEST(fillIndex) {
         iterateAllIndexesAtRes(0, fillIndex_assertions);
         iterateAllIndexesAtRes(1, fillIndex_assertions);
