@@ -219,6 +219,20 @@ SUITE(h3Memory) {
         }
         t_assert(count == expectedCompactCount, "got expected compact count");
 
+        resetMemoryCounters(0);
+        failAlloc = true;
+        err = H3_EXPORT(partialCompactCells)(sunnyvaleExpanded, compressed,
+                                             hexCount, 8);
+        t_assert(err == E_MEMORY_ALLOC, "partialCompactCells malloc failed");
+        t_assert(actualAllocCalls == 1, "alloc called once");
+        t_assert(actualFreeCalls == 0, "free not called");
+
+        resetMemoryCounters(0);
+        t_assertSuccess(H3_EXPORT(partialCompactCells)(
+            sunnyvaleExpanded, compressed, hexCount, 8));
+        t_assert(actualAllocCalls == actualFreeCalls,
+                 "partialCompactCells freed everything");
+
         free(compressed);
         free(sunnyvaleExpanded);
     }

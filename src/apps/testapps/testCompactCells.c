@@ -28,7 +28,158 @@ H3Index uncompactable[] = {0x89283470803ffff, 0x8928347081bffff,
 H3Index uncompactableWithZero[] = {0x89283470803ffff, 0x8928347081bffff, 0,
                                    0x8928347080bffff};
 
+static int compareCells(const void *a, const void *b) {
+    H3Index x = *(const H3Index *)a;
+    H3Index y = *(const H3Index *)b;
+    return (x > y) - (x < y);
+}
+
+/**
+ * Checks partialCompactCells at every minimum resolution against compactCells
+ * followed by uncompacting the cells that are too coarse.
+ */
+static void assertPartialMatchesCompact(const H3Index *cells, int64_t numCells,
+                                        int res) {
+    H3Index *full = calloc(numCells, sizeof(H3Index));
+    H3Index *partial = calloc(numCells, sizeof(H3Index));
+    H3Index *expected = calloc(numCells, sizeof(H3Index));
+    t_assertSuccess(H3_EXPORT(compactCells)(cells, full, numCells));
+
+    for (int minRes = 0; minRes <= res; minRes++) {
+        memset(partial, 0, numCells * sizeof(H3Index));
+        memset(expected, 0, numCells * sizeof(H3Index));
+        t_assertSuccess(
+            H3_EXPORT(partialCompactCells)(cells, partial, numCells, minRes));
+
+        int64_t numExpected = 0;
+        for (int64_t i = 0; i < numCells; i++) {
+            if (full[i] == H3_NULL) continue;
+            if (H3_GET_RESOLUTION(full[i]) >= minRes) {
+                expected[numExpected++] = full[i];
+                continue;
+            }
+            int64_t numChildren;
+            t_assertSuccess(
+                H3_EXPORT(cellToChildrenSize)(full[i], minRes, &numChildren));
+            t_assertSuccess(H3_EXPORT(cellToChildren)(full[i], minRes,
+                                                      &expected[numExpected]));
+            numExpected += numChildren;
+        }
+
+        qsort(partial, numCells, sizeof(H3Index), compareCells);
+        qsort(expected, numCells, sizeof(H3Index), compareCells);
+        t_assert(memcmp(partial, expected, numCells * sizeof(H3Index)) == 0,
+                 "matches compacting and then expanding the coarse cells");
+    }
+
+    free(full);
+    free(partial);
+    free(expected);
+}
+
+/** Runs the check above on all children of a cell, with and without some. */
+static void assertPartialMatchesForChildren(H3Index parent, int res) {
+    int64_t numCells;
+    t_assertSuccess(H3_EXPORT(cellToChildrenSize)(parent, res, &numCells));
+    H3Index *cells = calloc(numCells, sizeof(H3Index));
+    t_assertSuccess(H3_EXPORT(cellToChildren)(parent, res, cells));
+    assertPartialMatchesCompact(cells, numCells, res);
+
+    // Leave gaps so that compaction stops at different resolutions
+    cells[0] = H3_NULL;
+    cells[numCells / 2] = H3_NULL;
+    assertPartialMatchesCompact(cells, numCells, res);
+
+    free(cells);
+}
+
 SUITE(compactCells) {
+    TEST(partialCompactCells_hexagon) {
+        H3Index parent;
+        setH3Index(&parent, 2, 0, CENTER_DIGIT);
+        assertPartialMatchesForChildren(parent, 6);
+    }
+
+    TEST(partialCompactCells_pentagon) {
+        H3Index pentagon;
+        setH3Index(&pentagon, 0, 4, CENTER_DIGIT);
+        assertPartialMatchesForChildren(pentagon, 4);
+    }
+
+    TEST(partialCompactCells_disk) {
+        int k = 20;
+        int64_t numCells;
+        t_assertSuccess(H3_EXPORT(maxGridDiskSize)(k, &numCells));
+        H3Index *cells = calloc(numCells, sizeof(H3Index));
+        t_assertSuccess(H3_EXPORT(gridDisk)(sunnyvale, k, cells));
+        assertPartialMatchesCompact(cells, numCells, 9);
+        free(cells);
+    }
+
+    TEST(partialCompactCells_minResEqualsRes) {
+        H3Index parent;
+        setH3Index(&parent, 4, 0, CENTER_DIGIT);
+        H3Index children[7];
+        t_assertSuccess(H3_EXPORT(cellToChildren)(parent, 5, children));
+
+        H3Index output[7] = {0};
+        t_assertSuccess(H3_EXPORT(partialCompactCells)(children, output, 7, 5));
+        t_assert(memcmp(children, output, sizeof(children)) == 0,
+                 "input is copied unchanged");
+    }
+
+    TEST(partialCompactCells_resDomain) {
+        H3Index output[1] = {0};
+        t_assert(H3_EXPORT(partialCompactCells)(&sunnyvale, output, 1, -1) ==
+                     E_RES_DOMAIN,
+                 "negative minRes fails");
+        t_assert(H3_EXPORT(partialCompactCells)(&sunnyvale, output, 1,
+                                                MAX_H3_RES + 1) == E_RES_DOMAIN,
+                 "minRes beyond the finest resolution fails");
+        t_assert(
+            H3_EXPORT(partialCompactCells)(NULL, NULL, 0, -1) == E_RES_DOMAIN,
+            "minRes is checked for empty input");
+    }
+
+    TEST(partialCompactCells_empty) {
+        t_assertSuccess(H3_EXPORT(partialCompactCells)(NULL, NULL, 0, 5));
+    }
+
+    TEST(partialCompactCells_coarserThanMinRes) {
+        H3Index output[2] = {0};
+        t_assert(H3_EXPORT(partialCompactCells)(&sunnyvale, output, 1, 10) ==
+                     E_RES_MISMATCH,
+                 "input coarser than minRes fails");
+
+        H3Index mixed[2] = {sunnyvale, 0};
+        setH3Index(&mixed[1], 3, 0, CENTER_DIGIT);
+        t_assert(H3_EXPORT(partialCompactCells)(mixed, output, 2, 5) ==
+                     E_RES_MISMATCH,
+                 "a later cell coarser than minRes fails");
+        t_assert(output[0] == H3_NULL && output[1] == H3_NULL,
+                 "nothing is written on error");
+    }
+
+    TEST(partialCompactCells_leadingNull) {
+        // As with compactCells, a leading H3_NULL means the set is copied
+        H3Index cells[2] = {H3_NULL, sunnyvale};
+        H3Index output[2] = {0};
+        t_assertSuccess(H3_EXPORT(partialCompactCells)(cells, output, 2, 5));
+        t_assert(output[0] == H3_NULL && output[1] == sunnyvale,
+                 "input is copied unchanged");
+    }
+
+    TEST(partialCompactCells_duplicate) {
+        H3Index cells[10];
+        for (int i = 0; i < 10; i++) {
+            setH3Index(&cells[i], 5, 0, 2);
+        }
+        H3Index output[10] = {0};
+        t_assert(H3_EXPORT(partialCompactCells)(cells, output, 10, 4) ==
+                     E_DUPLICATE_INPUT,
+                 "duplicate input fails");
+    }
+
     TEST(roundtrip) {
         int k = 9;
         int64_t hexCount;

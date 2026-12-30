@@ -647,6 +647,18 @@ DECLSPEC H3Error H3_EXPORT(compactCells)(const H3Index *h3Set,
                                          const int64_t numHexes);
 /** @} */
 
+/** @defgroup partialCompactCells partialCompactCells
+ * Functions for partialCompactCells
+ * @{
+ */
+/** @brief compacts the given set of hexagons as best as possible, without
+ * producing cells coarser than minRes */
+DECLSPEC H3Error H3_EXPORT(partialCompactCells)(const H3Index *h3Set,
+                                                H3Index *compactedSet,
+                                                const int64_t numHexes,
+                                                int minRes);
+/** @} */
+
 /** @defgroup uncompactCells uncompactCells
  * Functions for uncompactCells
  * @{

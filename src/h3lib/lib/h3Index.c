@@ -543,23 +543,37 @@ H3Error H3_EXPORT(cellToCenterChild)(H3Index h, int childRes, H3Index *child) {
 }
 
 /**
- * compactCells takes a set of hexagons all at the same resolution and
+ * partialCompactCells takes a set of hexagons all at the same resolution and
  * compresses them by pruning full child branches to the parent level. This is
- * also done for all parents recursively to get the minimum number of hex
- * addresses that perfectly cover the defined space.
+ * also done for all parents recursively, but never to a resolution coarser than
+ * minRes, to get the minimum number of hex addresses of resolution minRes or
+ * finer that perfectly cover the defined space.
  * @param h3Set Set of hexagons
  * @param compactedSet The output array of compressed hexagons (preallocated)
  * @param numHexes The size of the input and output arrays (possible that no
  * contiguous regions exist in the set at all and no compression possible)
- * @return an error code on bad input data
+ * @param minRes The coarsest resolution allowed in the output
+ * @return an error code on bad input data: E_RES_DOMAIN if minRes is not a
+ * resolution, E_RES_MISMATCH if a cell is coarser than minRes
  */
-H3Error H3_EXPORT(compactCells)(const H3Index *h3Set, H3Index *compactedSet,
-                                const int64_t numHexes) {
+H3Error H3_EXPORT(partialCompactCells)(const H3Index *h3Set,
+                                       H3Index *compactedSet,
+                                       const int64_t numHexes, int minRes) {
+    if (minRes < 0 || minRes > MAX_H3_RES) {
+        return E_RES_DOMAIN;
+    }
     if (numHexes == 0) {
         return E_SUCCESS;
     }
+    for (int64_t i = 0; i < numHexes; i++) {
+        // A coarser cell would be copied to the output as is.
+        if (h3Set[i] != H3_NULL && H3_GET_RESOLUTION(h3Set[i]) < minRes) {
+            return E_RES_MISMATCH;
+        }
+    }
     int res = H3_GET_RESOLUTION(h3Set[0]);
-    if (res == 0) {
+    // The resolution of a leading H3_NULL is 0, which may be below minRes.
+    if (res <= minRes) {
         // No compaction possible, just copy the set to output
         for (int64_t i = 0; i < numHexes; i++) {
             compactedSet[i] = h3Set[i];
@@ -582,9 +596,9 @@ H3Error H3_EXPORT(compactCells)(const H3Index *h3Set, H3Index *compactedSet,
         res = H3_GET_RESOLUTION(remainingHexes[0]);
         int parentRes = res - 1;
 
-        // If parentRes is less than zero, we've compacted all the way up to the
-        // base cells. Time to process the remaining cells.
-        if (parentRes >= 0) {
+        // If parentRes is less than minRes, we've compacted as far as allowed.
+        // Time to process the remaining cells.
+        if (parentRes >= minRes) {
             // Put the parents of the hexagons into the temp array
             // via a hashing mechanism, and use the reserved bits
             // to track how many times a parent is duplicated
@@ -701,9 +715,9 @@ H3Error H3_EXPORT(compactCells)(const H3Index *h3Set, H3Index *compactedSet,
             H3Index currIndex = remainingHexes[i];
             if (currIndex != H3_NULL) {
                 bool isUncompactable = true;
-                // Resolution 0 cells always uncompactable, and trying to take
-                // the res -1 parent of a cell is invalid.
-                if (parentRes >= 0) {
+                // Cells at minRes are always uncompactable, and there is no
+                // parent to look for. This includes all resolution 0 cells.
+                if (parentRes >= minRes) {
                     H3Index parent;
                     H3Error parentError =
                         H3_EXPORT(cellToParent)(currIndex, parentRes, &parent);
@@ -760,6 +774,19 @@ H3Error H3_EXPORT(compactCells)(const H3Index *h3Set, H3Index *compactedSet,
     H3_MEMORY(free)(remainingHexes);
     H3_MEMORY(free)(hashSetArray);
     return E_SUCCESS;
+}
+
+/**
+ * compactCells takes a set of hexagons all at the same resolution and
+ * compresses them as far as possible, up to resolution 0.
+ * @param h3Set Set of hexagons
+ * @param compactedSet The output array of compressed hexagons (preallocated)
+ * @param numHexes The size of the input and output arrays
+ * @return an error code on bad input data
+ */
+H3Error H3_EXPORT(compactCells)(const H3Index *h3Set, H3Index *compactedSet,
+                                const int64_t numHexes) {
+    return H3_EXPORT(partialCompactCells)(h3Set, compactedSet, numHexes, 0);
 }
 
 /**
