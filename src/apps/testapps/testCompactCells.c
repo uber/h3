@@ -86,7 +86,8 @@ static void assertPartialMatchesForChildren(H3Index parent, int res) {
     assertPartialMatchesCompact(cells, numCells, res);
 
     // Leave gaps so that compaction stops at different resolutions
-    cells[0] = H3_NULL;
+    // Not the first cell: a leading H3_NULL means the set is only copied
+    cells[1] = H3_NULL;
     cells[numCells / 2] = H3_NULL;
     assertPartialMatchesCompact(cells, numCells, res);
 
