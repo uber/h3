@@ -704,6 +704,39 @@ $ h3 compactCells -c 85283473fffffff,85283447fffffff,8528347bfffffff,85283463fff
 </TabItem>
 </Tabs>
 
+## partialCompactCells
+
+Like [`compactCells`](#compactcells), but never replaces cells with a parent coarser than
+`minRes`. For example, use it to keep every cell of the result at resolution `minRes` or
+finer, so that it can be joined on the parent at that resolution.
+Input cells must all share the same resolution.
+
+**Complexity:** time expected `O(n)`, memory `O(n)` heap. Here `n` is the number of input cells. An internal linear-probing hash set can degrade the time to `O(n²)` in the worst case.
+
+<Tabs
+  groupId="language"
+  defaultValue="c"
+  values={[
+    {label: 'C', value: 'c'},
+  ]
+}>
+<TabItem value="c">
+
+```c
+H3Error partialCompactCells(const H3Index *cellSet, H3Index *compactedSet, const int64_t numCells, int minRes);
+```
+
+Compacts `cellSet` into the array `compactedSet`.
+`compactedSet` must be at least the size of `cellSet` (in case the set cannot be compacted)
+and filled with zeros, as unused elements are not written.
+If `cellSet` is already at resolution `minRes`, it is copied unchanged.
+
+Returns 0 (`E_SUCCESS`) on success, `E_RES_DOMAIN` if `minRes` is not between 0 and 15,
+or `E_RES_MISMATCH` if a cell in `cellSet` is coarser than `minRes`.
+
+</TabItem>
+</Tabs>
+
 ## uncompactCells
 
 Uncompacts the set `compactedSet` of indexes to the resolution `res`.

@@ -8,6 +8,7 @@ The public API of this library consists of the functions declared in file
 ## [Unreleased]
 ### Added
 - Added `edgeToVertexes` to H3 CLI. (#1324)
+- Added `partialCompactCells` function, which compacts cells without producing any that are coarser than a given resolution. (#961, #1400)
 
 ### Changed
 - `latLngToCell` is faster at finer resolutions: `_upAp7` and `_upAp7r` round with integer arithmetic instead of `lround`. (#1345)

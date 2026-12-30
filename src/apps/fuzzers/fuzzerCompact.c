@@ -38,6 +38,13 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     H3_EXPORT(compactCells)(input, compacted, inputSize);
     free(compacted);
 
+    // fuzz partialCompactCells, including resolutions out of range
+    int minRes = data[1] % 18 - 1;
+    H3Index *partiallyCompacted = calloc(inputSize, sizeof(H3Index));
+    H3_EXPORT(partialCompactCells)
+    (input, partiallyCompacted, inputSize, minRes);
+    free(partiallyCompacted);
+
     // fuzz uncompactCells using the original input
     int64_t uncompactedSize;
     H3Error err =
