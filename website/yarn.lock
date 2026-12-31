@@ -3782,17 +3782,28 @@
   resolved "https://registry.yarnpkg.com/@ungap/structured-clone/-/structured-clone-1.3.3.tgz#094041e1a4cb1987f038335421281ac8be390bcc"
   integrity sha512-60YRaenCQcVjYEKOcG824+DRGGIQ3VKErcBoAEDJZz5bKIs2ZG+X/H9Nk+Q6EVkwJk5QNApxbrc5QtBSwtrXAg==
 
-"@vis.gl/react-mapbox@8.1.3":
-  version "8.1.3"
-  resolved "https://registry.yarnpkg.com/@vis.gl/react-mapbox/-/react-mapbox-8.1.3.tgz#81f6b530d84394f7672aefe803087675ae7105fb"
-  integrity sha512-96sCSl8BKoTLn2xMWlkjlR9GA5URM2t5Ln386t8pNVsoINsUXxweyuJ+gJlDe0GgAIOttXreU/1fK9AfrD28NA==
+"@vis.gl/react-fiber@1.0.0-alpha.3":
+  version "1.0.0-alpha.3"
+  resolved "https://registry.yarnpkg.com/@vis.gl/react-fiber/-/react-fiber-1.0.0-alpha.3.tgz#8aa39129ae119fb04744ec1cbe62e526dd1466a1"
+  integrity sha512-8OVJJWsRHLD53zI8pcajTRNvzKKcH5J9KugBi/GEH/ATcvaNc1NarqgtKGsLHV9WrWtzlrVSXKd7FBgjkCiIhA==
+  dependencies:
+    client-only "^0.0.1"
+    use-sync-external-store "^1.4.0"
 
-"@vis.gl/react-maplibre@8.1.3":
-  version "8.1.3"
-  resolved "https://registry.yarnpkg.com/@vis.gl/react-maplibre/-/react-maplibre-8.1.3.tgz#1139184644fdf99ec6590a764c2079c2a25f3d64"
-  integrity sha512-5Ntvp8YP94SBRaJXLolw6Q57CtrPdWYxdCIo+JeI63hM9BPEJ1efLcPgfSAAUhzXanDeorTE91GsZAgoXbnB3g==
+"@vis.gl/react-mapbox@8.2.0":
+  version "8.2.0"
+  resolved "https://registry.yarnpkg.com/@vis.gl/react-mapbox/-/react-mapbox-8.2.0.tgz#0fe39f9610720d1bc0efe88f98839ea812a746af"
+  integrity sha512-YffolwEpaj5Y/ITUPGLyukj2x+StWNYuFgX3rMZkrPz3+IJoyLBXn0jUpM/qeWx9cLXdOcn9DuddQfoMaW1ctA==
+  dependencies:
+    "@vis.gl/react-fiber" "1.0.0-alpha.3"
+
+"@vis.gl/react-maplibre@8.2.0":
+  version "8.2.0"
+  resolved "https://registry.yarnpkg.com/@vis.gl/react-maplibre/-/react-maplibre-8.2.0.tgz#314a8a705b5b9e70e1d06abd36acedbc132cb7e1"
+  integrity sha512-Hmn1V4W2xoJGnsoaDxglFoDRkatA1fJisF9VyedpQ0GjuQQDlhwSZcDQzQ0jNnsjTLxZJr1mGR2+qEmtXuzB9Q==
   dependencies:
     "@maplibre/maplibre-gl-style-spec" "^19.2.1"
+    "@vis.gl/react-fiber" "1.0.0-alpha.3"
 
 "@webassemblyjs/ast@1.14.1", "@webassemblyjs/ast@^1.14.1":
   version "1.14.1"
@@ -4659,6 +4670,11 @@ cli-table3@^0.6.3:
     string-width "^4.2.0"
   optionalDependencies:
     "@colors/colors" "1.5.0"
+
+client-only@^0.0.1:
+  version "0.0.1"
+  resolved "https://registry.yarnpkg.com/client-only/-/client-only-0.0.1.tgz#38bba5d403c41ab150bff64a95c85013cf73bca1"
+  integrity sha512-IV3Ou0jSMzZrd3pZ48nLkT9DA7Ag1pnPzaiQhpW7c3RbcqqzvzzVu+L8gfqMp/8IM2MQtSiqaCxrrcfu8I8rMA==
 
 clone-deep@^4.0.1:
   version "4.0.1"
@@ -9443,13 +9459,13 @@ react-loadable-ssr-addon-v5-slorber@^1.0.3:
   dependencies:
     "@types/react" "*"
 
-react-map-gl@^8.1.3:
-  version "8.1.3"
-  resolved "https://registry.yarnpkg.com/react-map-gl/-/react-map-gl-8.1.3.tgz#6741226ac86d6127589b2c8bcda232e0f0f4e89b"
-  integrity sha512-i8ExMBodZ5waBlnnXhPHfubf1mSQrzVBKsp9LUSWIAQjOuUhI4Dv962rzE2QfI7n5oywunldQlxcW1Mjy8rp7w==
+react-map-gl@^8.2.0:
+  version "8.2.0"
+  resolved "https://registry.yarnpkg.com/react-map-gl/-/react-map-gl-8.2.0.tgz#290743a3142b6c1347b85505d9b436da9c32fe3b"
+  integrity sha512-6wiFaDGpcGw1PhWlqHoR0a0lPTTVRrwlyN/hG5WZL+hNFpdbWLgjJzF7PKA78KQIYVK1sIyu+QaweUI1mpKQTg==
   dependencies:
-    "@vis.gl/react-mapbox" "8.1.3"
-    "@vis.gl/react-maplibre" "8.1.3"
+    "@vis.gl/react-mapbox" "8.2.0"
+    "@vis.gl/react-maplibre" "8.2.0"
 
 react-router-config@^5.1.1:
   version "5.1.1"
@@ -10939,6 +10955,11 @@ use-location-state@^3.1.2:
   integrity sha512-zHZMRkFhswmMuEnSaqYKfTT13i7WIPJWyVGt+/wiVW8lna5MaLIq0uV9+oG5ZJ+oG1BooO0NsE2lJHJfzbfZpA==
   dependencies:
     query-state-core "^3.1.0"
+
+use-sync-external-store@^1.4.0:
+  version "1.7.0"
+  resolved "https://registry.yarnpkg.com/use-sync-external-store/-/use-sync-external-store-1.7.0.tgz#6dcb66ef569e02f186af6b3d575f414ce746e18f"
+  integrity sha512-6L+EeigHMQhdaIPNIFUKwfWJSwWFQ8gJbJ2DLOs5sDIegTwR9fRxvnM3uciHKjIZhFz+KAv2emhWMRvDmMcY8A==
 
 util-deprecate@^1.0.1, util-deprecate@^1.0.2, util-deprecate@~1.0.1:
   version "1.0.2"
