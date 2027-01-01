@@ -406,7 +406,7 @@ SUITE(compactCells) {
 
     TEST(compactCells_onlyNull) {
         H3Index cells[3] = {0};
-        H3Index output[3] = {0};
+        H3Index output[3] = {1, 1, 1};
 
         t_assertSuccess(H3_EXPORT(compactCells)(cells, output, 3));
         for (int i = 0; i < 3; i++) {
