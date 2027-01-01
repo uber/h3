@@ -390,6 +390,30 @@ SUITE(compactCells) {
                  "compactCells succeeds on empty input");
     }
 
+    TEST(compactCells_leadingNull) {
+        // The output of polygonToCells and gridDisk can start with H3_NULL
+        H3Index parent = 0x85283473fffffff;
+        H3Index cells[51] = {0};
+        t_assertSuccess(H3_EXPORT(cellToChildren)(parent, 7, &cells[2]));
+        H3Index output[51] = {0};
+
+        t_assertSuccess(H3_EXPORT(compactCells)(cells, output, 51));
+        t_assert(output[0] == parent, "compacted to the parent");
+        for (int i = 1; i < 51; i++) {
+            t_assert(output[i] == H3_NULL, "no other cells are returned");
+        }
+    }
+
+    TEST(compactCells_onlyNull) {
+        H3Index cells[3] = {0};
+        H3Index output[3] = {0};
+
+        t_assertSuccess(H3_EXPORT(compactCells)(cells, output, 3));
+        for (int i = 0; i < 3; i++) {
+            t_assert(output[i] == H3_NULL, "output contains only nulls");
+        }
+    }
+
     TEST(compactCells_disparate) {
         // Exercises a case where compaction needs to be tested but none is
         // possible

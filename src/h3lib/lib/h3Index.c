@@ -547,6 +547,9 @@ H3Error H3_EXPORT(cellToCenterChild)(H3Index h, int childRes, H3Index *child) {
  * compresses them by pruning full child branches to the parent level. This is
  * also done for all parents recursively to get the minimum number of hex
  * addresses that perfectly cover the defined space.
+ *
+ * Skips elements that are H3_NULL (i.e., 0).
+ *
  * @param h3Set Set of hexagons
  * @param compactedSet The output array of compressed hexagons (preallocated)
  * @param numHexes The size of the input and output arrays (possible that no
@@ -558,7 +561,12 @@ H3Error H3_EXPORT(compactCells)(const H3Index *h3Set, H3Index *compactedSet,
     if (numHexes == 0) {
         return E_SUCCESS;
     }
-    int res = H3_GET_RESOLUTION(h3Set[0]);
+    // Skip leading H3_NULLs, which would be read as resolution 0
+    int64_t firstCell = 0;
+    while (firstCell < numHexes - 1 && h3Set[firstCell] == H3_NULL) {
+        firstCell++;
+    }
+    int res = H3_GET_RESOLUTION(h3Set[firstCell]);
     if (res == 0) {
         // No compaction possible, just copy the set to output
         for (int64_t i = 0; i < numHexes; i++) {
@@ -579,7 +587,6 @@ H3Error H3_EXPORT(compactCells)(const H3Index *h3Set, H3Index *compactedSet,
     H3Index *compactedSetOffset = compactedSet;
     int64_t numRemainingHexes = numHexes;
     while (numRemainingHexes) {
-        res = H3_GET_RESOLUTION(remainingHexes[0]);
         int parentRes = res - 1;
 
         // If parentRes is less than zero, we've compacted all the way up to the
@@ -755,6 +762,7 @@ H3Error H3_EXPORT(compactCells)(const H3Index *h3Set, H3Index *compactedSet,
         memcpy(remainingHexes, compactableHexes,
                compactableCount * sizeof(H3Index));
         numRemainingHexes = compactableCount;
+        res = parentRes;
         H3_MEMORY(free)(compactableHexes);
     }
     H3_MEMORY(free)(remainingHexes);
