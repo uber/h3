@@ -5,6 +5,14 @@ add_h3_cli_test(testCliParseArgsMissingRequired
                 "cellToLatLng 2>/dev/null; echo $?" "1")
 add_h3_cli_test(testCliParseArgsFailedParse
                 "getResolution -c zzz 2>/dev/null; echo $?" "1")
+add_h3_cli_test(testCliParseArgsIndexSuffix
+                "getResolution -c 85283473fffffffjunk 2>/dev/null; echo $?" "1")
+add_h3_cli_test(testCliParseArgsIndexOverflow
+                "getResolution -c 10000000000000000 2>/dev/null; echo $?" "1")
+add_h3_cli_test(testCliParseArgsNegativeIndex
+                "getResolution -c -85283473fffffff 2>/dev/null; echo $?" "1")
+add_h3_cli_test(testCliParseArgsHexPrefix
+                "getResolution -c 0x85283473FFFFFFF" "5")
 add_h3_cli_test(testCliParseArgsMissingValue
                 "getResolution -c 2>/dev/null; echo $?" "1")
 add_h3_cli_test(testCliParseArgsHelp

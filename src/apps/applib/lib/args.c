@@ -19,6 +19,8 @@
 
 #include "args.h"
 
+#include <ctype.h>
+#include <errno.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -35,6 +37,21 @@
 #endif
 
 #include "h3api.h"
+
+// Parse hexadecimal indexes completely, including overflow detection. The
+// scanf conversion otherwise accepts a valid prefix of a malformed argument.
+static bool parseHexIndex(const char *text, H3Index *out) {
+    while (isspace((unsigned char)*text)) text++;
+    if (*text == '-') return false;
+    char *end;
+    errno = 0;
+    unsigned long long value = strtoull(text, &end, 16);
+    if (end == text || errno == ERANGE || value > UINT64_MAX) return false;
+    while (isspace((unsigned char)*end)) end++;
+    if (*end != '\0') return false;
+    *out = (H3Index)value;
+    return true;
+}
 
 /**
  * Parse command line arguments and prints help, if needed.
@@ -135,7 +152,14 @@ int _parseArgsList(int argc, char *argv[], int numArgs, Arg *args[],
                     return PARSE_ARGS_MISSING_VALUE;
                 }
 
-                if (!sscanf(argv[i], args[j]->scanFormat, args[j]->value)) {
+                bool parsed;
+                if (strcmp(args[j]->scanFormat, "%" PRIx64) == 0) {
+                    parsed = parseHexIndex(argv[i], (H3Index *)args[j]->value);
+                } else {
+                    parsed = sscanf(argv[i], args[j]->scanFormat,
+                                    args[j]->value) != 0;
+                }
+                if (!parsed) {
                     *errorMessage = "Failed to parse argument";
                     *errorDetail = argName;
                     return PARSE_ARGS_FAILED_PARSE;
